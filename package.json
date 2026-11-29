@@ -28,6 +28,15 @@
     "test:masoi": "node --import ./app/games/pool/_tests/register.mjs --test app/games/masoi/_tests/*.test.ts",
     "masoi:sync-shared": "mkdir -p ../login-system/src/masoi/shared && cp app/games/masoi/_lib/game.ts app/games/masoi/_lib/bot.ts ../login-system/src/masoi/shared/ && cd ../login-system && npx prettier --write src/masoi/shared/*.ts",
     "test:vedoan": "node --import ./app/games/pool/_tests/register.mjs --test app/games/vedoan/_tests/*.test.ts",
+    "test:phaotet": "node --import ./app/games/pool/_tests/register.mjs --test app/games/phaotet/_tests/*.test.ts",
+    "phaotet:sync-shared": "mkdir -p ../login-system/src/phaotet/shared && cp app/games/phaotet/_lib/game.ts app/games/phaotet/_lib/bot.ts ../login-system/src/phaotet/shared/ && cd ../login-system && npx prettier --write src/phaotet/shared/*.ts",
+    "test:loto": "node --import ./app/games/pool/_tests/register.mjs --test app/games/loto/_tests/*.test.ts",
+    "loto:voice": "node --import ./app/games/pool/_tests/register.mjs scripts/loto-voice/export-lines.mjs > ${TMPDIR:-/tmp}/loto-lines.json && ${VIENEU_PYTHON:-python3} -I scripts/loto-voice/generate.py --lines ${TMPDIR:-/tmp}/loto-lines.json",
+    "loto:sync-shared": "mkdir -p ../login-system/src/loto/shared && cp app/games/loto/_lib/game.ts app/games/loto/_lib/pace.ts app/games/loto/_lib/voiceClips.ts ../login-system/src/loto/shared/ && cd ../login-system && npx prettier --write src/loto/shared/*.ts",
+    "test:poker": "node --import ./app/games/pool/_tests/register.mjs --test app/games/poker/_tests/*.test.ts",
+    "poker:sync-shared": "mkdir -p ../login-system/src/poker/shared && cp app/games/poker/_lib/game.ts app/games/poker/_lib/bot.ts ../login-system/src/poker/shared/ && cd ../login-system && npx prettier --write src/poker/shared/*.ts",
+    "test:cangua": "node --import ./app/games/pool/_tests/register.mjs --test app/games/cangua/_tests/*.test.ts",
+    "cangua:sync-shared": "mkdir -p ../login-system/src/cangua/shared && cp app/games/cangua/_lib/game.ts app/games/cangua/_lib/bot.ts app/games/cangua/_lib/pace.ts ../login-system/src/cangua/shared/ && cd ../login-system && npx prettier --write src/cangua/shared/*.ts",
     "vedoan:sync-shared": "mkdir -p ../login-system/src/vedoan/shared && cp app/games/vedoan/_lib/game.ts app/games/vedoan/_lib/draw.ts app/games/vedoan/_lib/words.ts ../login-system/src/vedoan/shared/ && cd ../login-system && npx prettier --write src/vedoan/shared/*.ts"
   },
   "dependencies": {
