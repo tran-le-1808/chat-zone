@@ -1,0 +1,551 @@
+{
+ "engine": "VieNeu-TTS v3 Turbo (Apache-2.0)",
+ "voice": "Kim Thanh",
+ "clips": {
+  "false-0": {
+   "file": "false-0.mp3",
+   "text": "Kinh sai rồi! Phạt chờ ba số nha!",
+   "hash": "d5315a1178d7"
+  },
+  "false-1": {
+   "file": "false-1.mp3",
+   "text": "Ối, chưa đủ hàng mà kinh, phạt nha!",
+   "hash": "eac175922ba1"
+  },
+  "kinh-0": {
+   "file": "kinh-0.mp3",
+   "text": "Kinh rồi! Kinh rồi! Dừng tay dò lại!",
+   "hash": "967ab65980d8"
+  },
+  "kinh-1": {
+   "file": "kinh-1.mp3",
+   "text": "Ai kinh đó? Đưa tờ lên kiểm tra nào!",
+   "hash": "6639dfb560bf"
+  },
+  "kinh-2": {
+   "file": "kinh-2.mp3",
+   "text": "Kinh! Chúc mừng, hũ xu về tay rồi!",
+   "hash": "ddb3b696560a"
+  },
+  "num-1": {
+   "file": "num-1.mp3",
+   "text": "Một mình một chợ, một gánh đi xa… là con số một!",
+   "hash": "229374e39c3f"
+  },
+  "num-10": {
+   "file": "num-10.mp3",
+   "text": "Mười phân vẹn mười, ai mà chẳng thích… là con số mười!",
+   "hash": "9fcce16d8077"
+  },
+  "num-11": {
+   "file": "num-11.mp3",
+   "text": "Mười một que diêm, xếp thành ngôi nhà… là con số mười một!",
+   "hash": "6210cc110276"
+  },
+  "num-12": {
+   "file": "num-12.mp3",
+   "text": "Mười hai bến nước, thuyền ai cập bờ… là con số mười hai!",
+   "hash": "4c79862b6626"
+  },
+  "num-13": {
+   "file": "num-13.mp3",
+   "text": "Mười ba chưa sợ, dò tiếp đi nào… là con số mười ba!",
+   "hash": "46b6119481a4"
+  },
+  "num-14": {
+   "file": "num-14.mp3",
+   "text": "Con số mười bốn! Mười bốn đây bà con ơi!",
+   "hash": "ee70d4a4c879"
+  },
+  "num-15": {
+   "file": "num-15.mp3",
+   "text": "Trăng rằm mười lăm, sáng soi sân đình… là con số mười lăm!",
+   "hash": "8869766e19f7"
+  },
+  "num-16": {
+   "file": "num-16.mp3",
+   "text": "Mười sáu trăng tròn, tuổi hồng mơ mộng… là con số mười sáu!",
+   "hash": "11188859023c"
+  },
+  "num-17": {
+   "file": "num-17.mp3",
+   "text": "Con số mười bảy! Mười bảy đây bà con ơi!",
+   "hash": "94bcfbe8520c"
+  },
+  "num-18": {
+   "file": "num-18.mp3",
+   "text": "Mười tám đôi mươi, nụ cười rạng rỡ… là con số mười tám!",
+   "hash": "6ddac9237af0"
+  },
+  "num-19": {
+   "file": "num-19.mp3",
+   "text": "Con số mười chín! Mười chín đây bà con ơi!",
+   "hash": "83f1efb99809"
+  },
+  "num-2": {
+   "file": "num-2.mp3",
+   "text": "Hai người chung dù, đi giữa trời mưa… là con số hai!",
+   "hash": "248d03b0d3c4"
+  },
+  "num-20": {
+   "file": "num-20.mp3",
+   "text": "Hai chục quả cau, mang sang nhà gái… là con số hai chục, hai mươi!",
+   "hash": "5f719b2ce6f4"
+  },
+  "num-21": {
+   "file": "num-21.mp3",
+   "text": "Hai mốt nắng lên, phơi lúa sân nhà… là con số hai mốt, hai mươi mốt!",
+   "hash": "5e0aec0c85e3"
+  },
+  "num-22": {
+   "file": "num-22.mp3",
+   "text": "Hai hai con vịt, lạch bạch ra đồng… là con số hai hai, hai mươi hai!",
+   "hash": "277e9738e716"
+  },
+  "num-23": {
+   "file": "num-23.mp3",
+   "text": "Con số hai ba, hai mươi ba! Hai ba đây bà con ơi!",
+   "hash": "2436df0c3dac"
+  },
+  "num-24": {
+   "file": "num-24.mp3",
+   "text": "Hai tư giờ nữa, mới tới phiên chợ… là con số hai tư, hai mươi tư!",
+   "hash": "2c029a8743bd"
+  },
+  "num-25": {
+   "file": "num-25.mp3",
+   "text": "Hai lăm cái nón, che nắng ruộng dưa… là con số hai lăm, hai mươi lăm!",
+   "hash": "a82020b6e302"
+  },
+  "num-26": {
+   "file": "num-26.mp3",
+   "text": "Con số hai sáu, hai mươi sáu! Hai sáu đây bà con ơi!",
+   "hash": "a6a5461a1bb7"
+  },
+  "num-27": {
+   "file": "num-27.mp3",
+   "text": "Hai bảy hạt mưa, rơi trên mái lá… là con số hai bảy, hai mươi bảy!",
+   "hash": "fa053b069b20"
+  },
+  "num-28": {
+   "file": "num-28.mp3",
+   "text": "Con số hai tám, hai mươi tám! Hai tám đây bà con ơi!",
+   "hash": "65b59674d496"
+  },
+  "num-29": {
+   "file": "num-29.mp3",
+   "text": "Con số hai chín, hai mươi chín! Hai chín đây bà con ơi!",
+   "hash": "39f977106a60"
+  },
+  "num-3": {
+   "file": "num-3.mp3",
+   "text": "Ba chân bốn cẳng, chạy về coi lô… là con số ba!",
+   "hash": "ef1271b0b5ab"
+  },
+  "num-30": {
+   "file": "num-30.mp3",
+   "text": "Ba chục trái xoài, chín vàng đầu ngõ… là con số ba chục, ba mươi!",
+   "hash": "97afe6e73685"
+  },
+  "num-31": {
+   "file": "num-31.mp3",
+   "text": "Con số ba mốt, ba mươi mốt! Ba mốt đây bà con ơi!",
+   "hash": "438171ff7f35"
+  },
+  "num-32": {
+   "file": "num-32.mp3",
+   "text": "Con số ba hai, ba mươi hai! Ba hai đây bà con ơi!",
+   "hash": "f1392d354132"
+  },
+  "num-33": {
+   "file": "num-33.mp3",
+   "text": "Ba ba bò chậm, mà vẫn tới nơi… là con số ba ba, ba mươi ba!",
+   "hash": "a6e048af868f"
+  },
+  "num-34": {
+   "file": "num-34.mp3",
+   "text": "Con số ba tư, ba mươi tư! Ba tư đây bà con ơi!",
+   "hash": "1490d3096de7"
+  },
+  "num-35": {
+   "file": "num-35.mp3",
+   "text": "Ba lăm con dế, gáy râm ran đêm… là con số ba lăm, ba mươi lăm!",
+   "hash": "bbf61acf6519"
+  },
+  "num-36": {
+   "file": "num-36.mp3",
+   "text": "Ba sáu phố phường, người đi tấp nập… là con số ba sáu, ba mươi sáu!",
+   "hash": "ddd00764d3ed"
+  },
+  "num-37": {
+   "file": "num-37.mp3",
+   "text": "Con số ba bảy, ba mươi bảy! Ba bảy đây bà con ơi!",
+   "hash": "01fb9287940a"
+  },
+  "num-38": {
+   "file": "num-38.mp3",
+   "text": "Con số ba tám, ba mươi tám! Ba tám đây bà con ơi!",
+   "hash": "f895a3a4eeaa"
+  },
+  "num-39": {
+   "file": "num-39.mp3",
+   "text": "Con số ba chín, ba mươi chín! Ba chín đây bà con ơi!",
+   "hash": "b68891b4f39d"
+  },
+  "num-4": {
+   "file": "num-4.mp3",
+   "text": "Bốn mùa xuân hạ, thu đông có nhau… là con số bốn!",
+   "hash": "e2f279c9edce"
+  },
+  "num-40": {
+   "file": "num-40.mp3",
+   "text": "Bốn chục bông lúa, trĩu hạt vàng ươm… là con số bốn chục, bốn mươi!",
+   "hash": "332b8f0c5a8f"
+  },
+  "num-41": {
+   "file": "num-41.mp3",
+   "text": "Con số bốn mốt, bốn mươi mốt! Bốn mốt đây bà con ơi!",
+   "hash": "e88455b7bdfc"
+  },
+  "num-42": {
+   "file": "num-42.mp3",
+   "text": "Con số bốn hai, bốn mươi hai! Bốn hai đây bà con ơi!",
+   "hash": "305b0abf6d08"
+  },
+  "num-43": {
+   "file": "num-43.mp3",
+   "text": "Con số bốn ba, bốn mươi ba! Bốn ba đây bà con ơi!",
+   "hash": "8bb2c8970f10"
+  },
+  "num-44": {
+   "file": "num-44.mp3",
+   "text": "Bốn tư con cá, quẫy đuôi dưới ao… là con số bốn tư, bốn mươi tư!",
+   "hash": "580fb935fffe"
+  },
+  "num-45": {
+   "file": "num-45.mp3",
+   "text": "Bốn lăm cánh diều, bay cao bay xa… là con số bốn lăm, bốn mươi lăm!",
+   "hash": "a0205751ecec"
+  },
+  "num-46": {
+   "file": "num-46.mp3",
+   "text": "Con số bốn sáu, bốn mươi sáu! Bốn sáu đây bà con ơi!",
+   "hash": "df65e71e96c7"
+  },
+  "num-47": {
+   "file": "num-47.mp3",
+   "text": "Con số bốn bảy, bốn mươi bảy! Bốn bảy đây bà con ơi!",
+   "hash": "8db5a2bb94e3"
+  },
+  "num-48": {
+   "file": "num-48.mp3",
+   "text": "Con số bốn tám, bốn mươi tám! Bốn tám đây bà con ơi!",
+   "hash": "354c9e40ed9e"
+  },
+  "num-49": {
+   "file": "num-49.mp3",
+   "text": "Bốn chín chưa qua, năm ba đã tới… là con số bốn chín, bốn mươi chín!",
+   "hash": "3f264b92de42"
+  },
+  "num-5": {
+   "file": "num-5.mp3",
+   "text": "Năm ngón tay xinh, cầm tờ dò kỹ… là con số năm!",
+   "hash": "4b36acd899a5"
+  },
+  "num-50": {
+   "file": "num-50.mp3",
+   "text": "Năm chục ông Táo, cưỡi cá về trời… là con số năm chục, năm mươi!",
+   "hash": "fb49b98fb4ad"
+  },
+  "num-51": {
+   "file": "num-51.mp3",
+   "text": "Con số năm mốt, năm mươi mốt! Năm mốt đây bà con ơi!",
+   "hash": "76e1d76169b4"
+  },
+  "num-52": {
+   "file": "num-52.mp3",
+   "text": "Con số năm hai, năm mươi hai! Năm hai đây bà con ơi!",
+   "hash": "89208f90f0b4"
+  },
+  "num-53": {
+   "file": "num-53.mp3",
+   "text": "Năm ba con gà, gáy vang sáng sớm… là con số năm ba, năm mươi ba!",
+   "hash": "c7f296a5fc07"
+  },
+  "num-54": {
+   "file": "num-54.mp3",
+   "text": "Con số năm tư, năm mươi tư! Năm tư đây bà con ơi!",
+   "hash": "21e9a4bf6410"
+  },
+  "num-55": {
+   "file": "num-55.mp3",
+   "text": "Năm lăm năm lăm, đẹp như trăng rằm… là con số năm lăm, năm mươi lăm!",
+   "hash": "b3b18b17b24c"
+  },
+  "num-56": {
+   "file": "num-56.mp3",
+   "text": "Con số năm sáu, năm mươi sáu! Năm sáu đây bà con ơi!",
+   "hash": "798f25e44fe9"
+  },
+  "num-57": {
+   "file": "num-57.mp3",
+   "text": "Năm bảy cái thúng, đựng đầy khoai lang… là con số năm bảy, năm mươi bảy!",
+   "hash": "4851226b20d9"
+  },
+  "num-58": {
+   "file": "num-58.mp3",
+   "text": "Con số năm tám, năm mươi tám! Năm tám đây bà con ơi!",
+   "hash": "36a8d75caeec"
+  },
+  "num-59": {
+   "file": "num-59.mp3",
+   "text": "Con số năm chín, năm mươi chín! Năm chín đây bà con ơi!",
+   "hash": "30afa6d59311"
+  },
+  "num-6": {
+   "file": "num-6.mp3",
+   "text": "Sáu câu vọng cổ, ngân dài canh khuya… là con số sáu!",
+   "hash": "8227e76d91fc"
+  },
+  "num-60": {
+   "file": "num-60.mp3",
+   "text": "Sáu chục mâm cỗ, mời cả xóm ăn… là con số sáu chục, sáu mươi!",
+   "hash": "3a6cf6d41230"
+  },
+  "num-61": {
+   "file": "num-61.mp3",
+   "text": "Con số sáu mốt, sáu mươi mốt! Sáu mốt đây bà con ơi!",
+   "hash": "be772017f306"
+  },
+  "num-62": {
+   "file": "num-62.mp3",
+   "text": "Con số sáu hai, sáu mươi hai! Sáu hai đây bà con ơi!",
+   "hash": "72d28e28c4eb"
+  },
+  "num-63": {
+   "file": "num-63.mp3",
+   "text": "Sáu ba tỉnh thành, đâu đâu cũng vui… là con số sáu ba, sáu mươi ba!",
+   "hash": "f07ae1441363"
+  },
+  "num-64": {
+   "file": "num-64.mp3",
+   "text": "Con số sáu tư, sáu mươi tư! Sáu tư đây bà con ơi!",
+   "hash": "f76ad5a8028b"
+  },
+  "num-65": {
+   "file": "num-65.mp3",
+   "text": "Con số sáu lăm, sáu mươi lăm! Sáu lăm đây bà con ơi!",
+   "hash": "e25a8115b1dd"
+  },
+  "num-66": {
+   "file": "num-66.mp3",
+   "text": "Sáu sáu thuận buồm, xuôi gió ra khơi… là con số sáu sáu, sáu mươi sáu!",
+   "hash": "6c2d99c13238"
+  },
+  "num-67": {
+   "file": "num-67.mp3",
+   "text": "Con số sáu bảy, sáu mươi bảy! Sáu bảy đây bà con ơi!",
+   "hash": "edb67607268f"
+  },
+  "num-68": {
+   "file": "num-68.mp3",
+   "text": "Sáu tám lộc phát, năm mới phát tài… là con số sáu tám, sáu mươi tám!",
+   "hash": "2fd59590b0dd"
+  },
+  "num-69": {
+   "file": "num-69.mp3",
+   "text": "Con số sáu chín, sáu mươi chín! Sáu chín đây bà con ơi!",
+   "hash": "7aa98556d089"
+  },
+  "num-7": {
+   "file": "num-7.mp3",
+   "text": "Bảy sắc cầu vồng, vắt ngang đồng lúa… là con số bảy!",
+   "hash": "fcc8bdf9705e"
+  },
+  "num-70": {
+   "file": "num-70.mp3",
+   "text": "Bảy chục tuổi rồi, vẫn mê lô tô… là con số bảy chục, bảy mươi!",
+   "hash": "950c3c959c70"
+  },
+  "num-71": {
+   "file": "num-71.mp3",
+   "text": "Con số bảy mốt, bảy mươi mốt! Bảy mốt đây bà con ơi!",
+   "hash": "8af960c2f520"
+  },
+  "num-72": {
+   "file": "num-72.mp3",
+   "text": "Bảy hai phép thần, biến hoá khôn lường… là con số bảy hai, bảy mươi hai!",
+   "hash": "810b64ef9bbb"
+  },
+  "num-73": {
+   "file": "num-73.mp3",
+   "text": "Con số bảy ba, bảy mươi ba! Bảy ba đây bà con ơi!",
+   "hash": "d40810cf5122"
+  },
+  "num-74": {
+   "file": "num-74.mp3",
+   "text": "Con số bảy tư, bảy mươi tư! Bảy tư đây bà con ơi!",
+   "hash": "60082cab3d4c"
+  },
+  "num-75": {
+   "file": "num-75.mp3",
+   "text": "Con số bảy lăm, bảy mươi lăm! Bảy lăm đây bà con ơi!",
+   "hash": "8fd2f7a22c4f"
+  },
+  "num-76": {
+   "file": "num-76.mp3",
+   "text": "Con số bảy sáu, bảy mươi sáu! Bảy sáu đây bà con ơi!",
+   "hash": "17c3ece5fcc5"
+  },
+  "num-77": {
+   "file": "num-77.mp3",
+   "text": "Bảy bảy cây dừa, nghiêng nghiêng bờ kênh… là con số bảy bảy, bảy mươi bảy!",
+   "hash": "a8a49b320d3c"
+  },
+  "num-78": {
+   "file": "num-78.mp3",
+   "text": "Con số bảy tám, bảy mươi tám! Bảy tám đây bà con ơi!",
+   "hash": "32548a9e306d"
+  },
+  "num-79": {
+   "file": "num-79.mp3",
+   "text": "Bảy chín thần tài, ghé thăm nhà ai… là con số bảy chín, bảy mươi chín!",
+   "hash": "932c0e572e4b"
+  },
+  "num-8": {
+   "file": "num-8.mp3",
+   "text": "Tám chuyện đầu ngõ, quên cả nồi cơm… là con số tám!",
+   "hash": "48eb03f7a965"
+  },
+  "num-80": {
+   "file": "num-80.mp3",
+   "text": "Tám chục chiếc ghe, chở đầy trái cây… là con số tám chục, tám mươi!",
+   "hash": "351cfbd4e0ce"
+  },
+  "num-81": {
+   "file": "num-81.mp3",
+   "text": "Tám mốt con cò, bay về đồng xa… là con số tám mốt, tám mươi mốt!",
+   "hash": "fa7194ba69d0"
+  },
+  "num-82": {
+   "file": "num-82.mp3",
+   "text": "Con số tám hai, tám mươi hai! Tám hai đây bà con ơi!",
+   "hash": "e0fee0439d39"
+  },
+  "num-83": {
+   "file": "num-83.mp3",
+   "text": "Con số tám ba, tám mươi ba! Tám ba đây bà con ơi!",
+   "hash": "850223f9e782"
+  },
+  "num-84": {
+   "file": "num-84.mp3",
+   "text": "Con số tám tư, tám mươi tư! Tám tư đây bà con ơi!",
+   "hash": "61fec6a511d4"
+  },
+  "num-85": {
+   "file": "num-85.mp3",
+   "text": "Con số tám lăm, tám mươi lăm! Tám lăm đây bà con ơi!",
+   "hash": "c2a52f2570c5"
+  },
+  "num-86": {
+   "file": "num-86.mp3",
+   "text": "Tám sáu phát lộc, tiền vô như nước… là con số tám sáu, tám mươi sáu!",
+   "hash": "1b7b2814db90"
+  },
+  "num-87": {
+   "file": "num-87.mp3",
+   "text": "Con số tám bảy, tám mươi bảy! Tám bảy đây bà con ơi!",
+   "hash": "1ec98fb6b833"
+  },
+  "num-88": {
+   "file": "num-88.mp3",
+   "text": "Tám tám phát phát, cả năm sung túc… là con số tám tám, tám mươi tám!",
+   "hash": "d2c0ade5bd30"
+  },
+  "num-89": {
+   "file": "num-89.mp3",
+   "text": "Tám chín sắp chạm, con số cuối cùng… là con số tám chín, tám mươi chín!",
+   "hash": "a203c997284c"
+  },
+  "num-9": {
+   "file": "num-9.mp3",
+   "text": "Chín bỏ làm mười, cười lên một cái… là con số chín!",
+   "hash": "a77f54bb034e"
+  },
+  "num-90": {
+   "file": "num-90.mp3",
+   "text": "Chín chục tròn trịa, số cuối trong ống… là con số chín chục, chín mươi!",
+   "hash": "f441b2c810fd"
+  },
+  "open-0": {
+   "file": "open-0.mp3",
+   "text": "Bà con cô bác ơi, số mới ra lò!",
+   "hash": "c0f7303c0c47"
+  },
+  "open-1": {
+   "file": "open-1.mp3",
+   "text": "Lắc lắc cái ống, bốc một con nè!",
+   "hash": "89f054eafbb0"
+  },
+  "open-2": {
+   "file": "open-2.mp3",
+   "text": "Ai chờ thì chờ, ai dò thì dò!",
+   "hash": "a6298757235d"
+  },
+  "open-3": {
+   "file": "open-3.mp3",
+   "text": "Tay bốc tay rao, số nào ra đây?",
+   "hash": "83d397de3bff"
+  },
+  "open-4": {
+   "file": "open-4.mp3",
+   "text": "Nghe cho kỹ nha bà con!",
+   "hash": "87fc51df1751"
+  },
+  "open-5": {
+   "file": "open-5.mp3",
+   "text": "Trống chiêng rộn ràng, số mới xuất hiện!",
+   "hash": "6f26ff05a1f9"
+  },
+  "open-6": {
+   "file": "open-6.mp3",
+   "text": "Dò cho kỹ, kẻo lỡ mất vận may!",
+   "hash": "cb2a81917cae"
+  },
+  "open-7": {
+   "file": "open-7.mp3",
+   "text": "Hội chợ đông vui, số này nóng hổi!",
+   "hash": "7c0eaaeabc1e"
+  },
+  "open-8": {
+   "file": "open-8.mp3",
+   "text": "Ống tre lắc lư, rơi ra con số!",
+   "hash": "360d898346b7"
+  },
+  "open-9": {
+   "file": "open-9.mp3",
+   "text": "Coi chừng có người sắp kinh nha!",
+   "hash": "e4ce9d27bf00"
+  },
+  "wait-0": {
+   "file": "wait-0.mp3",
+   "text": "Có người chờ rồi bà con ơi!",
+   "hash": "f98975f3e80a"
+  },
+  "wait-1": {
+   "file": "wait-1.mp3",
+   "text": "Ui chao, bên kia đang chờ kìa!",
+   "hash": "283a3144e952"
+  },
+  "wait-2": {
+   "file": "wait-2.mp3",
+   "text": "Chờ rồi chờ rồi, căng quá trời!",
+   "hash": "555ca68b8fff"
+  },
+  "wait-3": {
+   "file": "wait-3.mp3",
+   "text": "Có người nín thở chờ số nè!",
+   "hash": "863fa2dff88a"
+  }
+ }
+}
