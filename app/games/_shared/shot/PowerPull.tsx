@@ -141,7 +141,7 @@ export default function PowerPull({
             <span className="absolute inset-x-2 bottom-1.5 h-px bg-white/15" />
           </div>
           {/* Thân cơ + đầu da (bị cắt dưới khung khi kéo) */}
-          <div className="mx-auto -mt-1 h-[700px] w-3 rounded-b-full" style={{ background: "linear-gradient(90deg, #e9d3a8, #c79a5e 55%, #8b5a2b)" }} />
+          <div className="mx-auto -mt-1 h-[1000px] w-3 rounded-b-full" style={{ background: "linear-gradient(90deg, #e9d3a8, #c79a5e 55%, #8b5a2b)" }} />
         </div>
       </div>
     </div>

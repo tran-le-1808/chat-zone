@@ -248,10 +248,10 @@ export default function ShotHud({
         paddingRight: "env(safe-area-inset-right)",
       }}
     >
-      {/* Thanh kéo cơ: cạnh đối diện tay thuận, cao ~60% khung */}
+      {/* Thanh kéo cơ: cạnh đối diện tay thuận, cao ~85% khung (dài hơn = chỉnh lực mịn hơn) */}
       <div
-        className={`pointer-events-auto absolute top-[10%] ${lefty ? "right-2" : "left-2"}`}
-        style={{ height: "clamp(170px, 60%, 540px)" }}
+        className={`pointer-events-auto absolute top-[5%] ${lefty ? "right-2" : "left-2"}`}
+        style={{ height: "clamp(220px, 85%, 820px)" }}
       >
         <PowerPull
           power={power}
