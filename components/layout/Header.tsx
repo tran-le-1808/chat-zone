@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Gamepad2,
   LogOut,
+  MessageSquarePlus,
   MessagesSquare,
   Settings,
   Sparkles,
@@ -17,6 +18,7 @@ import UserAvatar from "@/components/ui/UserAvatar";
 const NAV_ITEMS = [
   { name: "Trò chuyện", href: "/", icon: MessagesSquare },
   { name: "Trò chơi", href: "/games", icon: Gamepad2 },
+  { name: "Góp ý", href: "/feedback", icon: MessageSquarePlus },
 ];
 
 export default function Header() {

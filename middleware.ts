@@ -29,7 +29,14 @@ export function middleware(request: NextRequest) {
   }
 
   // Protect only existing private routes
-  const protectedRoutes = ["/", "/profile", "/chat", "/dashboard", "/games"];
+  const protectedRoutes = [
+    "/",
+    "/profile",
+    "/chat",
+    "/dashboard",
+    "/games",
+    "/feedback",
+  ];
 
   const isProtectedRoute = protectedRoutes.some(
     (route) => pathname === route || pathname.startsWith(`${route}/`),

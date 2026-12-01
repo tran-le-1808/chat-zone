@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Brush,
+  Castle,
   CircleDot,
   Club,
   Crown,
@@ -53,6 +54,21 @@ const INK = "#2b2f48";
 const MUTED = "#7a7f95";
 
 const GAMES_LIST: GameItem[] = [
+  {
+    id: "giuthanh",
+    title: "Giữ Thành Ngàn Năm",
+    description:
+      "Chiến thuật thời gian thực: luyện quân, xây tháp, nổi trống trận và dẫn thành mình qua 4 thời đại Văn Lang → Cơ Khí để đánh sập thành địch.",
+    category: "Chiến thuật",
+    players: "1 người (đấu máy)",
+    icon: Castle,
+    bannerBg: "from-[#7f1118] via-[#a3261e] to-[#e8772e]",
+    isAvailable: true,
+    slug: "/games/giuthanh",
+    accent: "orange",
+    emoji: "🏯",
+    emoji2: "⚔️",
+  },
   {
     id: "2",
     title: "Cờ Tỷ Phú (Monopoly)",
