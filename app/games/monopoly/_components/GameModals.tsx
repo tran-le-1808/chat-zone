@@ -114,7 +114,7 @@ export const BuyModal: React.FC<BuyModalProps> = ({
         {/* Thẻ thông tin ô đất */}
         <div
           className="mt-3 flex items-center gap-3 rounded-2xl bg-white p-2.5 text-left"
-          style={{ border: "3px solid #f0e3cc", boxShadow: "0 4px 0 #e3d3b5" }}
+          style={{ border: "1px solid #e6e8ef", boxShadow: "0 6px 16px -8px rgba(15,23,42,0.22)" }}
         >
           <span
             className="h-12 w-3 shrink-0 rounded-full"
@@ -383,7 +383,7 @@ export const JailModal: React.FC<JailModalProps> = ({
           className={`flex items-center gap-3 rounded-2xl bg-white text-left ${
             isLandscape ? "p-2" : "mt-3 p-2.5"
           }`}
-          style={{ border: "3px solid #f0e3cc", boxShadow: "0 4px 0 #e3d3b5" }}
+          style={{ border: "1px solid #e6e8ef", boxShadow: "0 6px 16px -8px rgba(15,23,42,0.22)" }}
         >
           <span
             className={`flex shrink-0 items-center justify-center rounded-full ${
@@ -429,9 +429,9 @@ export const JailModal: React.FC<JailModalProps> = ({
           className={`flex items-center gap-2 text-[11px] ${isLandscape ? "my-1.5" : "my-2"}`}
           style={{ color: "#9aa0b5" }}
         >
-          <span className="h-[3px] flex-1 rounded-full bg-[#f0e3cc]" />
+          <span className="h-[3px] flex-1 rounded-full bg-[#e6e8ef]" />
           HOẶC
-          <span className="h-[3px] flex-1 rounded-full bg-[#f0e3cc]" />
+          <span className="h-[3px] flex-1 rounded-full bg-[#e6e8ef]" />
         </div>
 
         {/* Cách 2: thử vận may với xúc xắc đôi */}
@@ -439,7 +439,7 @@ export const JailModal: React.FC<JailModalProps> = ({
           className={`rounded-2xl ${isLandscape ? "p-2" : "p-3"}`}
           style={{
             background: `${TOY_COLORS.orange.soft}66`,
-            border: `3px solid ${TOY_COLORS.orange.soft}`,
+            border: `2px solid ${TOY_COLORS.orange.soft}`,
           }}
         >
           <p

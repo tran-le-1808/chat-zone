@@ -5,7 +5,7 @@ import { KeyRound, Loader2, Lock, ShieldCheck } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import { changePassword } from "@/redux/features/userSlice";
 import IconInput from "@/components/ui/IconInput";
-import { ui } from "@/components/ui/styles";
+import { kit } from "@/components/ui/kit";
 
 interface PasswordTabProps {
   onError: (msg: string) => void;
@@ -72,7 +72,7 @@ export default function PasswordTab({ onError }: PasswordTabProps) {
       <button
         type="submit"
         disabled={loading}
-        className={`${ui.btnPrimary} w-full`}
+        className={`${kit.btnPrimary} w-full`}
       >
         {loading ? (
           <Loader2 className="h-5 w-5 animate-spin" />

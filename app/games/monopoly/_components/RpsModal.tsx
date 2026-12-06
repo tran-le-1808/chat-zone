@@ -121,8 +121,8 @@ export default function RpsModal() {
                           : c.soft,
                         color: picked ? "#fff" : c.text,
                         boxShadow: picked
-                          ? `0 2px 0 ${c.dark}`
-                          : `0 5px 0 ${c.main}`,
+                          ? `0 6px 16px -8px ${c.dark}`
+                          : `0 6px 16px -8px ${c.main}`,
                         transform: picked ? "translateY(3px)" : undefined,
                         opacity: locked && !picked ? 0.45 : 1,
                       }}
@@ -200,8 +200,8 @@ export default function RpsModal() {
                   key={r.opponentId}
                   className="toy-pop flex min-w-0 items-center gap-2 overflow-hidden rounded-2xl bg-white px-2.5 py-2"
                   style={{
-                    border: `3px solid ${mine ? c.main : "#f0e3cc"}`,
-                    boxShadow: `0 4px 0 ${mine ? c.dark : "#e3d3b5"}`,
+                    border: `2px solid ${mine ? c.main : "#e6e8ef"}`,
+                    boxShadow: `0 6px 16px -8px ${mine ? c.dark : "rgba(15,23,42,0.22)"}`,
                   }}
                 >
                   {/* 2 bàn tay */}
@@ -291,7 +291,7 @@ function Fighter({
         />
         <span
           className="absolute -top-2 -right-2 flex h-7 w-7 items-center justify-center rounded-full bg-white text-base"
-          style={{ boxShadow: "0 2px 0 #e3d3b5" }}
+          style={{ boxShadow: "0 6px 16px -8px rgba(15,23,42,0.22)" }}
         >
           {hand ? HANDS[hand].icon : chosen ? "✅" : "🤔"}
         </span>

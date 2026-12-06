@@ -186,6 +186,7 @@ function ToyHouse({
     <group position={position}>
       {/* Thân nhà */}
       <RoundedBox
+        bevelSegments={2}
         args={[0.9, 0.78, 0.85]}
         radius={0.1}
         smoothness={3}
@@ -198,6 +199,7 @@ function ToyHouse({
       {/* Mái dốc 2 mảnh */}
       {[-1, 1].map((s) => (
         <RoundedBox
+          bevelSegments={2}
           key={s}
           args={[0.62, 0.11, 1.0]}
           radius={0.05}
@@ -211,6 +213,7 @@ function ToyHouse({
       ))}
       {/* Ống khói */}
       <RoundedBox
+        bevelSegments={2}
         args={[0.14, 0.3, 0.14]}
         radius={0.04}
         smoothness={2}
@@ -221,6 +224,7 @@ function ToyHouse({
       </RoundedBox>
       {/* Cửa */}
       <RoundedBox
+        bevelSegments={2}
         args={[0.24, 0.38, 0.06]}
         radius={0.05}
         smoothness={2}
@@ -251,6 +255,7 @@ function ToyHotel({
   return (
     <group>
       <RoundedBox
+        bevelSegments={2}
         args={[2.0, H, 1.3]}
         radius={0.14}
         smoothness={3}
@@ -263,6 +268,7 @@ function ToyHotel({
       {/* Dải màu chủ sở hữu ở mỗi tầng */}
       {[0.55, 1.15, 1.75].map((y) => (
         <RoundedBox
+          bevelSegments={2}
           key={y}
           args={[2.06, 0.1, 1.36]}
           radius={0.04}
@@ -276,6 +282,7 @@ function ToyHotel({
       {[0.32, 0.9, 1.5].flatMap((y) =>
         [-0.6, 0, 0.6].map((x) => (
           <RoundedBox
+            bevelSegments={2}
             key={`${x}${y}`}
             args={[0.34, 0.26, 0.05]}
             radius={0.05}
@@ -288,6 +295,7 @@ function ToyHotel({
       )}
       {/* Mái hiên cửa chính */}
       <RoundedBox
+        bevelSegments={2}
         args={[0.8, 0.08, 0.35]}
         radius={0.04}
         smoothness={2}
@@ -307,6 +315,7 @@ function ToyHotel({
       </mesh>
       {/* Biển hiệu ngôi sao */}
       <RoundedBox
+        bevelSegments={2}
         args={[0.9, 0.3, 0.08]}
         radius={0.06}
         smoothness={2}

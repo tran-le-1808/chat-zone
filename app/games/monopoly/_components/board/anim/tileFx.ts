@@ -1,4 +1,5 @@
 import type * as THREE from "three";
+import { frameBudget } from "./frameBudget";
 
 /**
  * Hiệu ứng ô khi quân chạm đất: ô đang đón lún xuống 3–5% độ dày rồi bật lại bằng lò xo.
@@ -14,6 +15,7 @@ export const tileFx = {
   },
   /** Gọi khi quân chạm đất ô `id` */
   land(id: number, now: number, strong = false) {
+    frameBudget.boost(700);
     active.set(id, now - (strong ? 0 : 0));
   },
   /** Cập nhật vị trí Y của các ô đang lún; trả về true nếu còn ô đang chuyển động */

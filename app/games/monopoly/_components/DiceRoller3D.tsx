@@ -295,9 +295,9 @@ export default function DiceRoller3D({
               className="toy-pop absolute left-1/2 top-0 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xl text-white"
               style={{
                 background: "linear-gradient(180deg,#ffc23d,#d99500)",
-                boxShadow: "0 5px 0 #a87200, 0 10px 20px rgba(0,0,0,0.3)",
+                boxShadow: "0 6px 16px -8px #a87200, 0 10px 20px rgba(0,0,0,0.3)",
                 textShadow: "0 2px 0 rgba(0,0,0,0.2)",
-                border: "4px solid #fffaf0",
+                border: "4px solid #ffffff",
               }}
             >
               🎲 {currentTotal} nút
@@ -325,9 +325,9 @@ export default function DiceRoller3D({
           embedded
             ? { color: "#2b2f48" }
             : {
-                background: "linear-gradient(180deg,#fffaf0 0%,#fff1dc 100%)",
-                border: "5px solid #26386f",
-                boxShadow: "0 8px 0 #1b2a57, 0 18px 36px rgba(0,0,0,0.35)",
+                background: "#ffffff",
+                border: "1px solid rgba(15,23,42,0.08)",
+                boxShadow: "0 24px 48px -16px rgba(8,10,30,0.55)",
                 color: "#2b2f48",
               }
         }
@@ -353,8 +353,8 @@ export default function DiceRoller3D({
                   background: active ? zone.main : zone.soft,
                   color: active ? "#ffffff" : zone.dark,
                   boxShadow: active
-                    ? `0 4px 0 ${zone.dark}`
-                    : `0 2px 0 ${zone.main}66`,
+                    ? `0 6px 16px -8px ${zone.dark}`
+                    : `0 6px 16px -8px ${zone.main}66`,
                   transform: active ? "translateY(-3px) scale(1.06)" : "none",
                   textShadow: active ? "0 1px 0 rgba(0,0,0,0.2)" : "none",
                 }}
@@ -424,22 +424,18 @@ export default function DiceRoller3D({
               ? "linear-gradient(180deg,#c9cfdc,#9aa3b5)"
               : "linear-gradient(180deg,#ff8a3d 0%,#d4621a 130%)",
             boxShadow: isPressing
-              ? "0 1px 0 #a84a10"
+              ? "0 6px 16px -8px #a84a10"
               : busy
-                ? "0 3px 0 #8a92a6"
-                : "0 6px 0 #a84a10, 0 10px 18px rgba(0,0,0,0.2)",
-            transform: isPressing ? "translateY(5px)" : "none",
+                ? "0 6px 16px -8px #8a92a6"
+                : "0 6px 16px -8px #a84a10, 0 10px 18px rgba(0,0,0,0.2)",
+            transform: isPressing ? "scale(0.97)" : "none",
             touchAction: "none",
             WebkitTouchCallout: "none",
             WebkitUserSelect: "none",
             userSelect: "none",
-            textShadow: "0 2px 0 rgba(0,0,0,0.2)",
+            textShadow: "0 1px 1px rgba(0,0,0,0.18)",
           }}
         >
-          <span
-            className="pointer-events-none absolute inset-x-3 top-1 h-[38%] rounded-xl"
-            style={{ background: "rgba(255,255,255,0.28)" }}
-          />
           <span className="relative inline-flex items-center gap-2">
             <span
               className={

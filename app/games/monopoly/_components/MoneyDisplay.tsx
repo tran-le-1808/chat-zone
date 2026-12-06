@@ -18,7 +18,14 @@ export function CoinIcon({ size = 16 }: { size?: number }) {
  * Số tiền kèm hiệu ứng "nảy" khi số dư thay đổi.
  * Popup "+$ / −$" cho mọi người cùng xem nằm ở MoneyPopups.
  */
-export default function MoneyDisplay({ money }: { money: number }) {
+export default function MoneyDisplay({
+  money,
+  plain = false,
+}: {
+  money: number;
+  /** Chỉ số tiền (màu chữ do chỗ dùng quyết định), không kèm đồng xu */
+  plain?: boolean;
+}) {
   const [prevMoney, setPrevMoney] = useState(money);
   const [bump, setBump] = useState(0);
   if (money !== prevMoney) {
@@ -35,10 +42,10 @@ export default function MoneyDisplay({ money }: { money: number }) {
           100% { transform: scale(1); }
         }
       `}</style>
-      <CoinIcon />
+      {!plain && <CoinIcon />}
       <span
         key={bump}
-        className={`inline-block tabular-nums ${money < 0 ? "font-bold text-red-400" : "text-gray-100"}`}
+        className={`inline-block tabular-nums ${plain ? "" : money < 0 ? "font-bold text-red-400" : "text-gray-100"}`}
         style={bump ? { animation: "money-bump 0.4s ease-out" } : undefined}
       >
         ${money.toLocaleString("vi-VN")}

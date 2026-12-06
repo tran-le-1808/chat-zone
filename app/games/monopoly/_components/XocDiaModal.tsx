@@ -137,7 +137,7 @@ export default function XocDiaModal() {
                     }`}
                     style={{
                       background: `linear-gradient(180deg, ${c.main}, ${c.dark})`,
-                      boxShadow: `0 6px 0 ${c.dark}, 0 10px 18px rgba(0,0,0,0.18)`,
+                      boxShadow: `0 6px 16px -8px ${c.dark}, 0 10px 18px rgba(0,0,0,0.18)`,
                       textShadow: "0 2px 0 rgba(0,0,0,0.2)",
                     }}
                   >
@@ -166,7 +166,7 @@ export default function XocDiaModal() {
           style={{
             background:
               answer === "odd" ? TOY_COLORS.red.main : TOY_COLORS.blue.main,
-            boxShadow: `0 5px 0 ${answer === "odd" ? TOY_COLORS.red.dark : TOY_COLORS.blue.dark}`,
+            boxShadow: `0 6px 16px -8px ${answer === "odd" ? TOY_COLORS.red.dark : TOY_COLORS.blue.dark}`,
             textShadow: "0 2px 0 rgba(0,0,0,0.2)",
             animationDelay: "1.2s",
           }}
@@ -271,7 +271,7 @@ function XocStage({
           background:
             "radial-gradient(ellipse at 50% 40%, #ffffff 0%, #f3ead8 70%, #e2d3b5 100%)",
           border: "5px solid #dc2626",
-          boxShadow: "0 6px 0 #a21b1b, 0 12px 20px rgba(0,0,0,0.25)",
+          boxShadow: "0 6px 16px -8px #a21b1b, 0 12px 20px rgba(0,0,0,0.25)",
         }}
       >
         {/* 4 đồng */}
@@ -294,8 +294,8 @@ function XocStage({
                       ? "radial-gradient(circle at 35% 30%, #ffffff, #e9e4da)"
                       : "radial-gradient(circle at 35% 30%, #ff7a6e, #c81e1e)"
                     : "radial-gradient(circle at 35% 30%, #ff7a6e, #c81e1e)",
-                  border: `3px solid ${revealed && white ? "#c9c2b3" : "#8f1515"}`,
-                  boxShadow: "0 3px 0 rgba(0,0,0,0.25)",
+                  border: `2px solid ${revealed && white ? "#c9c2b3" : "#8f1515"}`,
+                  boxShadow: "0 6px 16px -8px rgba(0,0,0,0.25)",
                 }}
               />
             );
@@ -310,7 +310,7 @@ function XocStage({
           borderRadius: "50% 50% 18% 18% / 70% 70% 30% 30%",
           background:
             "radial-gradient(ellipse at 35% 25%, #ff8f84 0%, #dc2626 45%, #8f1515 100%)",
-          border: "4px solid #fffaf0",
+          border: "4px solid #ffffff",
           boxShadow:
             "inset 0 -10px 0 rgba(0,0,0,0.15), 0 10px 18px rgba(0,0,0,0.3)",
         }}

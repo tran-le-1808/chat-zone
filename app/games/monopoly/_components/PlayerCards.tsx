@@ -8,6 +8,8 @@ import MoneyDisplay from "./MoneyDisplay";
 import MoneyPopups from "./MoneyPopups";
 import { VoiceBadge } from "./VoiceControls";
 import { useIsCompact } from "./ui/useScreen";
+import { hud } from "./ui/hud";
+import { Crown, Lock, WifiOff } from "lucide-react";
 
 const DESKTOP_POSITIONS = [
   "top-4 left-4",
@@ -15,50 +17,88 @@ const DESKTOP_POSITIONS = [
   "bottom-4 left-4",
   "bottom-4 right-4",
 ];
+// Điện thoại: tránh tai thỏ / thanh home (viewport-fit=cover)
 const COMPACT_POSITIONS = [
-  "top-1.5 left-1.5",
-  "top-1.5 right-1.5",
-  "bottom-1.5 left-1.5",
-  "bottom-1.5 right-1.5",
+  "top-[max(0.375rem,env(safe-area-inset-top))] left-[max(0.375rem,env(safe-area-inset-left))]",
+  "top-[max(0.375rem,env(safe-area-inset-top))] right-[max(0.375rem,env(safe-area-inset-right))]",
+  "bottom-[max(0.375rem,env(safe-area-inset-bottom))] left-[max(0.375rem,env(safe-area-inset-left))]",
+  "bottom-[max(0.375rem,env(safe-area-inset-bottom))] right-[max(0.375rem,env(safe-area-inset-right))]",
 ];
 
 /** Hiệu ứng cho thẻ người đang tới lượt: viền phát sáng nhịp nhàng + nhãn nhún nhảy */
 function TurnKeyframes() {
   return (
     <style>{`
+      /* Chỉ đổi opacity của lớp sáng (GPU tự ghép) — không vẽ lại box-shadow mỗi khung -> đỡ nóng máy */
       @keyframes turn-glow {
-        0%, 100% { box-shadow: 0 0 0 2px var(--turn-color), 0 0 10px 1px var(--turn-color); }
-        50% { box-shadow: 0 0 0 3px var(--turn-color), 0 0 26px 6px var(--turn-color); }
+        0%, 100% { opacity: 0.35; }
+        50% { opacity: 1; }
       }
-      .turn-glow { animation: turn-glow 1.4s ease-in-out infinite; }
-      @keyframes turn-tag {
-        0%, 100% { transform: translateX(-50%) translateY(0); }
-        50% { transform: translateX(-50%) translateY(-3px); }
+      .turn-glow { box-shadow: 0 0 0 2px var(--turn-color); }
+      .turn-glow::after {
+        content: "";
+        position: absolute;
+        inset: -1px;
+        border-radius: inherit;
+        box-shadow: 0 0 0 1px var(--turn-color), 0 0 18px 3px var(--turn-color);
+        pointer-events: none;
+        animation: turn-glow 1.4s ease-in-out infinite;
+        will-change: opacity;
       }
-      .turn-tag { animation: turn-tag 1s ease-in-out infinite; }
-      @keyframes turn-avatar {
-        0%, 100% { transform: scale(1); }
-        50% { transform: scale(1.08); }
+      @media (prefers-reduced-motion: reduce) {
+        .turn-glow::after { animation: none; opacity: .7; }
       }
-      .turn-avatar { animation: turn-avatar 1.4s ease-in-out infinite; }
     `}</style>
   );
 }
 
-export default function PlayerCards() {
+// Bàn 2D: thẻ nằm ở 4 góc vùng giữa bàn cờ
+const BOARD_POSITIONS = [
+  "top-1.5 left-1.5 md:top-3 md:left-3",
+  "top-1.5 right-1.5 md:top-3 md:right-3",
+  "bottom-1.5 left-1.5 md:bottom-3 md:left-3",
+  "bottom-1.5 right-1.5 md:bottom-3 md:right-3",
+];
+const BOARD_ANCHORS_COMPACT = [
+  "top-[66px] left-1.5 items-start",
+  "top-[66px] right-1.5 items-end",
+  "bottom-[66px] left-1.5 items-start",
+  "bottom-[66px] right-1.5 items-end",
+];
+const BOARD_ANCHORS = [
+  "top-[100px] left-3 items-start",
+  "top-[100px] right-3 items-end",
+  "bottom-[100px] left-3 items-start",
+  "bottom-[100px] right-3 items-end",
+];
+
+export default function PlayerCards({
+  placement = "screen",
+}: {
+  /** screen: 4 góc màn hình (bàn 3D) · board: 4 góc vùng giữa bàn cờ 2D */
+  placement?: "screen" | "board";
+} = {}) {
   const { players, activePlayerIndex, myPlayer, winner } = useGame();
   const roomCtx = useOptionalRoom();
   const isCompact = useIsCompact();
-  const positions = isCompact ? COMPACT_POSITIONS : DESKTOP_POSITIONS;
+  const onBoard = placement === "board";
+  const positions = onBoard
+    ? BOARD_POSITIONS
+    : isCompact
+      ? COMPACT_POSITIONS
+      : DESKTOP_POSITIONS;
 
   return (
     <>
       <TurnKeyframes />
-      {/* Popup +$/−$ khi tiền thay đổi (nằm ngoài thẻ để không bị mờ theo) */}
-      <MoneyPopups />
-      {/* Thẻ người chơi ở 4 góc (điện thoại: bản thu gọn, rộng vừa nội dung).
-          Người đang tới lượt: rõ nét + viền sáng màu nhân vật + nhãn "Đến lượt";
-          những người còn lại mờ đi. */}
+      {/* Popup +$/−$ khi tiền thay đổi */}
+      <MoneyPopups
+        anchors={
+          onBoard ? (isCompact ? BOARD_ANCHORS_COMPACT : BOARD_ANCHORS) : undefined
+        }
+      />
+      {/* Thẻ người chơi ở 4 góc: nền trắng, chữ tối (đọc rõ trên bàn cờ sáng).
+          Người đang tới lượt: viền + quầng sáng màu nhân vật và nhãn lượt ngay dưới tên. */}
       {players.map((p, idx) => {
         const isActive = activePlayerIndex === idx && !p.isBankrupt && !winner;
         const isMe = myPlayer?.id === p.id;
@@ -67,141 +107,101 @@ export default function PlayerCards() {
         );
         const isHost = !!p.userId && roomCtx?.room?.hostId === p.userId;
         const isOffline = !!roomCtx && !p.isBankrupt && !roomPlayer?.connected;
-        const isTopRow = idx < 2;
+        const isRight = idx % 2 === 1;
+        const avatarSize = isCompact ? 30 : 44;
 
         const stateClass = p.isBankrupt
-          ? "border-red-500/60 opacity-40 grayscale"
+          ? "opacity-55 grayscale"
           : isActive
-            ? "turn-glow opacity-100"
-            : "border-white/10 opacity-45";
+            ? "turn-glow"
+            : "";
         const activeStyle: React.CSSProperties | undefined = isActive
-          ? ({
-              "--turn-color": p.color,
-              borderColor: p.color,
-            } as React.CSSProperties)
+          ? ({ "--turn-color": p.color } as React.CSSProperties)
           : undefined;
 
-        // Nhãn "Đến lượt": thẻ hàng trên đặt ở mép dưới, thẻ hàng dưới đặt ở mép trên
-        const turnTag = isActive && (
+        const status = p.isBankrupt ? (
+          <span className="font-bold text-rose-600">Phá sản</span>
+        ) : isActive ? (
           <span
-            className={`turn-tag pointer-events-none absolute left-1/2 whitespace-nowrap rounded-full font-black uppercase tracking-wide text-white shadow-lg ${
-              isTopRow ? "-bottom-2.5" : "-top-2.5"
-            } ${isCompact ? "px-1.5 py-px text-[8px]" : "px-2.5 py-0.5 text-[10px]"}`}
-            style={{
-              background: p.color,
-              textShadow: "0 1px 0 rgba(0,0,0,0.35)",
-            }}
+            className="rounded-full px-1.5 py-px font-bold text-white"
+            style={{ background: p.color }}
           >
-            {isMe ? "🎯 Lượt của bạn" : "🎲 Đến lượt"}
+            {isMe ? "Lượt của bạn" : "Đang đi"}
           </span>
-        );
-
-        if (isCompact) {
-          return (
-            <div
-              key={p.id}
-              className={`absolute ${positions[idx]} z-20 flex w-fit max-w-[42vw] items-center gap-1.5 rounded-xl border bg-black/60 py-1 pl-1 pr-2 backdrop-blur-sm transition-all duration-500 ${stateClass}`}
-              style={activeStyle}
-            >
-              <div
-                className={`relative shrink-0 ${isActive ? "turn-avatar" : ""}`}
-              >
-                <PlayerAvatar
-                  name={p.name}
-                  avatar={p.avatar}
-                  color={p.color}
-                  pawnType={p.type}
-                  size={26}
-                />
-                {roomCtx && !p.isBankrupt && (
-                  <span
-                    className={`absolute -left-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border border-slate-900 ${
-                      isOffline ? "bg-gray-500" : "bg-green-400"
-                    }`}
-                  />
-                )}
-              </div>
-              <div className="min-w-0 leading-tight">
-                <div
-                  className={`flex max-w-22 items-center gap-0.5 text-[10px] font-extrabold ${
-                    p.isBankrupt ? "line-through" : ""
-                  }`}
-                  style={{ color: p.color }}
-                >
-                  {isHost && <span>👑</span>}
-                  <span className="truncate">{isMe ? "Bạn" : p.name}</span>
-                  {p.inJail && !p.isBankrupt && <span>🚔</span>}
-                  <VoiceBadge userId={p.userId} size="xs" />
-                </div>
-                <div className="whitespace-nowrap text-[10px] font-semibold text-gray-100">
-                  {p.isBankrupt
-                    ? "🏴 Phá sản"
-                    : `$${p.money.toLocaleString("vi-VN")}`}
-                </div>
-              </div>
-              {turnTag}
-            </div>
-          );
-        }
+        ) : p.inJail ? (
+          <span className="inline-flex items-center gap-0.5 font-semibold text-rose-600">
+            <Lock className="h-3 w-3" aria-hidden /> Trong tù
+          </span>
+        ) : isOffline ? (
+          <span className="inline-flex items-center gap-0.5 font-semibold text-slate-400">
+            <WifiOff className="h-3 w-3" aria-hidden /> Mất kết nối
+          </span>
+        ) : null;
 
         return (
           <div
             key={p.id}
-            className={`absolute ${positions[idx]} z-10 flex items-center gap-3 rounded-2xl border bg-black/50 p-3 px-4 backdrop-blur-md transition-all duration-500 ${stateClass} ${
-              isActive ? "scale-105" : ""
+            className={`absolute ${positions[idx]} z-20 flex items-center rounded-2xl transition-opacity duration-300 ${hud.panel} ${stateClass} ${
+              isRight ? "flex-row-reverse text-right" : ""
+            } ${
+              isCompact
+                ? `${onBoard ? "max-w-[48%]" : "max-w-[44vw]"} gap-2 py-1.5 pl-1.5 pr-2.5 [&.flex-row-reverse]:pl-2.5 [&.flex-row-reverse]:pr-1.5`
+                : "min-w-52 gap-3 px-3 py-2.5"
             }`}
             style={activeStyle}
           >
-            <div className={`relative ${isActive ? "turn-avatar" : ""}`}>
+            <div className="relative shrink-0">
               <PlayerAvatar
                 name={p.name}
                 avatar={p.avatar}
                 color={p.color}
                 pawnType={p.type}
-                size={44}
+                size={avatarSize}
               />
               {roomCtx && !p.isBankrupt && (
                 <span
-                  className={`absolute -left-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-slate-900 ${
-                    isOffline ? "bg-gray-500" : "bg-green-400"
-                  }`}
+                  className={`absolute -left-0.5 -top-0.5 rounded-full ring-2 ring-white ${
+                    isCompact ? "h-2.5 w-2.5" : "h-3 w-3"
+                  } ${isOffline ? "bg-slate-400" : "bg-emerald-500"}`}
                   title={isOffline ? "Mất kết nối" : "Online"}
                 />
               )}
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 leading-tight">
               <div
-                className={`flex max-w-40 items-center gap-1 text-sm font-extrabold ${
-                  p.isBankrupt ? "line-through" : ""
-                }`}
-                style={{ color: p.color }}
+                className={`flex items-center gap-1 font-semibold text-slate-500 ${
+                  isRight ? "flex-row-reverse" : ""
+                } ${isCompact ? "max-w-24 text-[11px]" : "max-w-40 text-xs"}`}
               >
-                {isHost && <span title="Chủ phòng">👑</span>}
-                <span className="truncate">{p.name}</span>
-                <VoiceBadge userId={p.userId} />
-                {isMe && (
-                  <span className="shrink-0 rounded-md bg-cyan-500/20 px-1 text-[10px] text-cyan-300">
-                    Bạn
-                  </span>
+                <span
+                  aria-hidden
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{ background: p.color }}
+                />
+                <span className={`truncate ${p.isBankrupt ? "line-through" : ""}`}>
+                  {isMe ? "Bạn" : p.name}
+                </span>
+                {isHost && (
+                  <Crown
+                    className="h-3 w-3 shrink-0 text-amber-500"
+                    aria-label="Chủ phòng"
+                  />
                 )}
+                <VoiceBadge userId={p.userId} size="xs" />
               </div>
-              {p.isBankrupt ? (
-                <div className="text-xs font-black tracking-wider text-red-500">
-                  🏴 PHÁ SẢN
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 text-xs">
-                  <MoneyDisplay money={p.money} />
-                  {p.inJail && (
-                    <span className="text-red-400">🚔 Trong tù</span>
-                  )}
-                  {isOffline && (
-                    <span className="text-gray-400">📴 Mất kết nối</span>
-                  )}
+              <div
+                className={`font-extrabold tabular-nums text-slate-900 ${
+                  isCompact ? "text-[15px]" : "text-lg"
+                } ${p.money < 0 ? "text-rose-600" : ""}`}
+              >
+                <MoneyDisplay money={p.money} plain />
+              </div>
+              {status && (
+                <div className={`mt-0.5 whitespace-nowrap ${isCompact ? "text-[9px]" : "text-[11px]"}`}>
+                  {status}
                 </div>
               )}
             </div>
-            {turnTag}
           </div>
         );
       })}

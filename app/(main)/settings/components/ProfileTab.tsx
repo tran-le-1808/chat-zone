@@ -7,7 +7,7 @@ import { editProfile } from "@/redux/features/userSlice";
 import { getProfile } from "@/redux/features/authSlice";
 import AvatarUpload from "@/components/common/AvatarUpload";
 import IconInput from "@/components/ui/IconInput";
-import { ui } from "@/components/ui/styles";
+import { kit } from "@/components/ui/kit";
 
 export default function ProfileTab() {
   const dispatch = useAppDispatch();
@@ -56,7 +56,7 @@ export default function ProfileTab() {
       <button
         type="submit"
         disabled={loading}
-        className={`${ui.btnPrimary} w-full`}
+        className={`${kit.btnPrimary} w-full`}
       >
         {loading ? (
           <Loader2 className="h-5 w-5 animate-spin" />

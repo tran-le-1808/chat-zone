@@ -16,7 +16,7 @@ import {
 import { toast } from "sonner";
 import API from "@/lib/api";
 import { relativeTimeVi } from "@/lib/timeVi";
-import { ui } from "@/components/ui/styles";
+import { kit } from "@/components/ui/kit";
 import UserAvatar from "@/components/ui/UserAvatar";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 
@@ -49,10 +49,10 @@ const CATEGORIES: {
   icon: LucideIcon;
   color: string;
 }[] = [
-  { id: "idea", label: "Ý tưởng", icon: Lightbulb, color: "#ffd166" },
-  { id: "game", label: "Trò chơi", icon: Gamepad2, color: "#7ee0a1" },
-  { id: "bug", label: "Báo lỗi", icon: Bug, color: "#ff8a7a" },
-  { id: "other", label: "Khác", icon: MessageSquarePlus, color: "#9db4ff" },
+  { id: "idea", label: "Ý tưởng", icon: Lightbulb, color: "light-dark(#b45309, #fbbf24)" },
+  { id: "game", label: "Trò chơi", icon: Gamepad2, color: "light-dark(#15803d, #4ade80)" },
+  { id: "bug", label: "Báo lỗi", icon: Bug, color: "light-dark(#b91c1c, #f87171)" },
+  { id: "other", label: "Khác", icon: MessageSquarePlus, color: "light-dark(#1d4ed8, #7aa7ff)" },
 ];
 const catOf = (id: Category) =>
   CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[3];
@@ -170,16 +170,16 @@ export default function FeedbackPage() {
 
   return (
     <div className="mx-auto w-full max-w-2xl px-3 py-5 sm:px-6 sm:py-10">
-      <h1 className={`text-2xl font-extrabold sm:text-3xl ${ui.goldText}`}>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
         Hộp góp ý
       </h1>
-      <p className="mt-1 text-sm text-slate-400">
+      <p className="mt-1 text-sm text-fg-muted">
         Bạn muốn thêm trò chơi nào, gặp lỗi gì, hay có ý tưởng hay? Viết vào
         đây, mọi người đều đọc được.
       </p>
 
       {/* Ô viết góp ý */}
-      <div className={`${ui.card} mt-5 p-4`}>
+      <div className={`${kit.card} mt-5 p-4`}>
         <div className="mb-3 flex flex-wrap gap-2">
           {CATEGORIES.map(({ id, label, icon: Icon, color }) => {
             const on = category === id;
@@ -189,7 +189,7 @@ export default function FeedbackPage() {
                 type="button"
                 onClick={() => setCategory(id)}
                 aria-pressed={on}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition ${on ? "bg-white/10" : "border-white/10 text-slate-400 hover:bg-white/5"}`}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${on ? "bg-surface" : "border-line text-fg-muted hover:bg-surface-2"}`}
                 style={on ? { borderColor: color, color } : undefined}
               >
                 <Icon className="h-3.5 w-3.5" /> {label}
@@ -210,11 +210,11 @@ export default function FeedbackPage() {
           maxLength={MAX_LEN}
           placeholder="Viết góp ý của bạn…"
           aria-label="Nội dung góp ý"
-          className="w-full resize-y rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-[#f4b942]/60 focus:shadow-[0_0_0_3px_rgba(244,185,66,0.12)]"
+          className="w-full resize-y rounded-xl border border-line bg-surface px-3.5 py-3 text-[15px] text-fg outline-none transition placeholder:text-fg-subtle focus:border-primary focus:ring-4 focus:ring-primary/15"
         />
         <div className="mt-3 flex items-center justify-between gap-3">
           <span
-            className={`text-xs ${left < 50 ? "text-[#ff8a7a]" : "text-slate-500"}`}
+            className={`text-xs ${left < 50 ? "text-danger" : "text-fg-muted"}`}
           >
             {left} ký tự còn lại
           </span>
@@ -222,7 +222,7 @@ export default function FeedbackPage() {
             type="button"
             onClick={() => void submit()}
             disabled={!content.trim() || sending}
-            className={`${ui.btnPrimary} py-2.5`}
+            className={`${kit.btnPrimary} py-2.5`}
           >
             {sending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -236,15 +236,15 @@ export default function FeedbackPage() {
 
       {/* Danh sách */}
       <div className="mt-6 mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-bold text-slate-300">Góp ý mới nhất</h2>
-        <span className="text-xs text-slate-500">{total} góp ý</span>
+        <h2 className="text-sm font-bold text-fg-muted">Góp ý mới nhất</h2>
+        <span className="text-xs text-fg-muted">{total} góp ý</span>
       </div>
 
       <ul className="space-y-3">
         {items.map((f) => {
           const c = catOf(f.category);
           return (
-            <li key={f._id} className={`${ui.card} p-4`}>
+            <li key={f._id} className={`${kit.card} p-4`}>
               <div className="flex items-start gap-3">
                 <UserAvatar
                   name={f.author.name}
@@ -253,20 +253,20 @@ export default function FeedbackPage() {
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="truncate text-sm font-bold text-white">
+                    <span className="truncate text-sm font-semibold text-fg">
                       {f.author.name}
                     </span>
                     <span
-                      className="inline-flex items-center gap-1 rounded-full bg-white/5 px-2 py-0.5 text-[11px] font-bold"
+                      className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold"
                       style={{ color: c.color }}
                     >
                       <c.icon className="h-3 w-3" /> {c.label}
                     </span>
-                    <span className="text-xs text-slate-500">
+                    <span className="text-xs text-fg-muted">
                       {relativeTimeVi(f.createdAt)}
                     </span>
                   </div>
-                  <p className="mt-1.5 whitespace-pre-wrap break-words text-sm text-slate-200">
+                  <p className="mt-1.5 whitespace-pre-wrap break-words text-sm text-fg">
                     {f.content}
                   </p>
                   <div className="mt-2 flex items-center gap-2">
@@ -274,7 +274,7 @@ export default function FeedbackPage() {
                       type="button"
                       onClick={() => void toggleLike(f)}
                       aria-pressed={f.likedByMe}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold transition ${f.likedByMe ? "bg-[#c81d25]/20 text-[#ff8a7a]" : "text-slate-400 hover:bg-white/5"}`}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition ${f.likedByMe ? "bg-danger-soft text-danger" : "text-fg-muted hover:bg-surface-2"}`}
                     >
                       <Heart
                         className={`h-3.5 w-3.5 ${f.likedByMe ? "fill-current" : ""}`}
@@ -285,7 +285,7 @@ export default function FeedbackPage() {
                       <button
                         type="button"
                         onClick={() => void remove(f)}
-                        className="ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs text-slate-500 transition hover:bg-white/5 hover:text-[#ff8a7a]"
+                        className="ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs text-fg-muted transition hover:bg-danger-soft hover:text-danger"
                       >
                         <Trash2 className="h-3.5 w-3.5" /> Xoá
                       </button>
@@ -299,12 +299,12 @@ export default function FeedbackPage() {
       </ul>
 
       {loading && (
-        <div className="flex justify-center py-6 text-slate-400">
+        <div className="flex justify-center py-6 text-fg-muted">
           <Loader2 className="h-5 w-5 animate-spin" />
         </div>
       )}
       {!loading && items.length === 0 && (
-        <p className="py-8 text-center text-sm text-slate-500">
+        <p className="py-8 text-center text-sm text-fg-muted">
           Chưa có góp ý nào. Hãy là người đầu tiên!
         </p>
       )}
@@ -313,7 +313,7 @@ export default function FeedbackPage() {
           <button
             type="button"
             onClick={() => void load(page + 1)}
-            className={ui.btnGhost}
+            className={kit.btnGhost}
           >
             Xem thêm
           </button>

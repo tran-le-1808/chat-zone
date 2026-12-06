@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import ChatArea from "./_components/ChatArea";
@@ -30,6 +30,9 @@ import { socket } from "@/lib/socket"; // Import instance socket từ lib của 
 import { Conversation, Message } from "@/types/chat";
 import { goToConversation } from "@/lib/chatNav";
 
+/** Số hội thoại mỗi lần nạp (đủ để lấp đầy cột danh sách trên màn hình lớn) */
+const CONVERSATIONS_PER_PAGE = 15;
+
 function HomeContent() {
   const dispatch = useAppDispatch();
   const searchParams = useSearchParams();
@@ -43,6 +46,8 @@ function HomeContent() {
     messages,
     selectedConversation,
     hasMore,
+    page: loadedPage,
+    loadingConversations,
     hasMoreMessages,
     nextCursor,
     loadingMoreMessages,
@@ -59,13 +64,17 @@ function HomeContent() {
 
   const { user } = useAppSelector((state) => state.auth);
 
-  const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [openNewChat, setOpenNewChat] = useState(false);
   const [openCreateGroup, setOpenCreateGroup] = useState(false);
   // Ngăn trượt thông tin hội thoại (màn hình < xl)
   const [infoOpen, setInfoOpen] = useState(false);
   const debouncedSearch = useDebounce(search, 300);
+  // Từ khoá hiện tại cho trình nghe socket (không phải đăng ký lại mỗi lần gõ)
+  const searchRef = useRef(debouncedSearch);
+  useEffect(() => {
+    searchRef.current = debouncedSearch;
+  }, [debouncedSearch]);
 
   // 1. WEBSOCKET REALTIME SYNC (Tin nhắn mới & Tạo Group mới)
   useEffect(() => {
@@ -85,7 +94,7 @@ function HomeContent() {
           conversationId: message.conversationId,
           lastMessage:
             message.text ||
-            (message.attachments?.length ? "📎 Attachment" : ""),
+            (message.attachments?.length ? "Tệp đính kèm" : ""),
           lastMessageAt: message.createdAt || new Date().toISOString(),
         }),
       );
@@ -99,13 +108,13 @@ function HomeContent() {
       if (data.conversation) {
         dispatch(addConversationFromSocket(data.conversation));
       } else {
-        // Nếu backend chỉ trả về ID, re-fetch lại danh sách cuộc trò chuyện
+        // Nếu backend chỉ trả về ID, nạp lại trang đầu (giữ từ khoá đang tìm)
         dispatch(
           getConversations({
             userId: user._id,
             page: 1,
-            limit: 10,
-            search: "",
+            limit: CONVERSATIONS_PER_PAGE,
+            search: searchRef.current,
           }),
         );
       }
@@ -171,18 +180,31 @@ function HomeContent() {
     }
   }, [conversationId, conversations, isAiMode, dispatch]);
 
-  // Fetch Normal Conversations
+  // Nạp trang đầu danh sách hội thoại (lần đầu / khi đổi từ khoá tìm)
   useEffect(() => {
     if (!user?._id) return;
     dispatch(
       getConversations({
         userId: user._id,
-        page,
-        limit: 10,
+        page: 1,
+        limit: CONVERSATIONS_PER_PAGE,
         search: debouncedSearch,
       }),
     );
-  }, [dispatch, user?._id, page, debouncedSearch]);
+  }, [dispatch, user?._id, debouncedSearch]);
+
+  // Tải thêm khi cuộn tới cuối danh sách: trang kế tiếp tính từ trang đã nạp trong store
+  const loadMoreConversations = () => {
+    if (!user?._id || loadingConversations || !hasMore) return;
+    dispatch(
+      getConversations({
+        userId: user._id,
+        page: loadedPage + 1,
+        limit: CONVERSATIONS_PER_PAGE,
+        search: debouncedSearch,
+      }),
+    );
+  };
 
   // Auto-select first normal conversation
   useEffect(() => {
@@ -228,9 +250,9 @@ function HomeContent() {
       />
       {/* Điện thoại: hiện DANH SÁCH hoặc KHUNG CHAT (theo ?conversationId);
           từ md: danh sách + khung chat; xl: thêm cột thông tin */}
-      <div className="flex h-full min-h-0 overflow-hidden">
+      <div className="flex h-full min-h-0 overflow-hidden md:gap-3 md:p-3">
         <div
-          className={`${conversationId ? "hidden md:flex" : "flex"} h-full w-full shrink-0 md:w-[320px] xl:w-[350px]`}
+          className={`${conversationId ? "hidden md:flex" : "flex"} h-full w-full shrink-0 md:w-[320px] md:overflow-hidden md:rounded-2xl md:border md:border-line/70 md:shadow-soft xl:w-[350px]`}
         >
           <Sidebar
             conversations={conversations}
@@ -238,17 +260,15 @@ function HomeContent() {
               isAiMode ? "ai-chat" : selectedConversation?._id
             }
             hasMore={hasMore}
+            loadingMore={loadingConversations && conversations.length > 0}
             onSelectConversation={(conversation) => {
               setInfoOpen(false);
               goToConversation(conversation._id);
             }}
             onSearch={(keyword) => {
-              setPage(1);
               setSearch(keyword);
             }}
-            onLoadMore={() => {
-              setPage((prev) => prev + 1);
-            }}
+            onLoadMore={loadMoreConversations}
             onNewChat={() => {
               setOpenNewChat(true);
             }}
@@ -263,7 +283,7 @@ function HomeContent() {
         </div>
 
         <div
-          className={`${conversationId ? "flex" : "hidden md:flex"} h-full min-w-0 flex-1`}
+          className={`${conversationId ? "flex" : "hidden md:flex"} h-full min-w-0 flex-1 md:overflow-hidden md:rounded-2xl md:border md:border-line/70 md:shadow-soft`}
         >
           <ChatArea
             messages={isAiMode ? aiMessages : messages}

@@ -164,6 +164,7 @@ export default function Tile3D({
     <group>
       {/* THÂN KHỐI: 2 mặt bên tối hơn (màu nhóm đã làm tối) + mặt trên sáng có cạnh vát */}
       <RoundedBox
+        bevelSegments={1}
         args={[w, thick - LIP_H, d]}
         radius={0.05}
         smoothness={2}
@@ -172,6 +173,7 @@ export default function Tile3D({
         <meshStandardMaterial color={sideColor} roughness={0.7} />
       </RoundedBox>
       <RoundedBox
+        bevelSegments={1}
         args={[w, LIP_H, d]}
         radius={0.06}
         smoothness={3}
@@ -184,6 +186,7 @@ export default function Tile3D({
       {/* Dải màu nhóm (phía trong bàn cờ), nổi nhẹ & bo tròn */}
       {!isCorner && (
         <RoundedBox
+          bevelSegments={1}
           args={[bandSize[0] - 0.12, 0.08, bandSize[2] - 0.12]}
           radius={0.035}
           smoothness={2}

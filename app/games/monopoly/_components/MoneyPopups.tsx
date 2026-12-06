@@ -13,16 +13,16 @@ const MAX_STACK = 3;
 
 // Vị trí popup: ngay dưới thẻ hàng trên / ngay trên thẻ hàng dưới (cùng góc với thẻ người chơi)
 const DESKTOP_ANCHORS = [
-  "top-[100px] left-4 items-start",
-  "top-[100px] right-4 items-end",
-  "bottom-[100px] left-4 items-start",
-  "bottom-[100px] right-4 items-end",
+  "top-[112px] left-4 items-start",
+  "top-[112px] right-4 items-end",
+  "bottom-[112px] left-4 items-start",
+  "bottom-[112px] right-4 items-end",
 ];
 const COMPACT_ANCHORS = [
-  "top-[46px] left-1.5 items-start",
-  "top-[46px] right-1.5 items-end",
-  "bottom-[46px] left-1.5 items-start",
-  "bottom-[46px] right-1.5 items-end",
+  "top-[calc(max(0.375rem,env(safe-area-inset-top))+66px)] left-[max(0.375rem,env(safe-area-inset-left))] items-start",
+  "top-[calc(max(0.375rem,env(safe-area-inset-top))+66px)] right-[max(0.375rem,env(safe-area-inset-right))] items-end",
+  "bottom-[calc(max(0.375rem,env(safe-area-inset-bottom))+66px)] left-[max(0.375rem,env(safe-area-inset-left))] items-start",
+  "bottom-[calc(max(0.375rem,env(safe-area-inset-bottom))+66px)] right-[max(0.375rem,env(safe-area-inset-right))] items-end",
 ];
 
 interface Popup {
@@ -35,10 +35,16 @@ interface Popup {
  * thuế, thẻ Cơ hội, mini game...). Tính từ chênh lệch số dư nên MỌI máy trong phòng
  * đều thấy giống nhau, không cần thêm sự kiện đồng bộ.
  */
-export default function MoneyPopups() {
+export default function MoneyPopups({
+  anchors: anchorsOverride,
+}: {
+  /** Vị trí riêng (vd. thẻ người chơi nằm giữa bàn cờ 2D) */
+  anchors?: string[];
+} = {}) {
   const { players } = useGame();
   const isCompact = useIsCompact();
-  const anchors = isCompact ? COMPACT_ANCHORS : DESKTOP_ANCHORS;
+  const anchors =
+    anchorsOverride ?? (isCompact ? COMPACT_ANCHORS : DESKTOP_ANCHORS);
 
   // Lần đầu (vào phòng / tải lại): chỉ ghi nhận số dư, không hiện popup
   const [prevPlayers, setPrevPlayers] = useState(players);
@@ -158,7 +164,7 @@ function MoneyPop({
             ? "linear-gradient(180deg,#34d399,#059669)"
             : "linear-gradient(180deg,#fb7185,#e11d48)",
           borderColor: gain ? "#a7f3d0" : "#fecdd3",
-          boxShadow: `0 3px 0 ${gain ? "#047857" : "#9f1239"}, 0 8px 18px rgba(0,0,0,0.35), 0 0 0 2px ${color}`,
+          boxShadow: `0 6px 16px -8px ${gain ? "#047857" : "#9f1239"}, 0 8px 18px rgba(0,0,0,0.35), 0 0 0 2px ${color}`,
           textShadow: "0 1px 0 rgba(0,0,0,0.3)",
         } as React.CSSProperties
       }

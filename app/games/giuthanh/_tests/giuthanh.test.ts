@@ -5,7 +5,10 @@ import {
   FORGE_BONUS,
   MATCH_TIME,
   MAX_QUEUE,
+  SLOT_COST,
   START_GOLD,
+  START_SLOTS,
+  TOWER_SLOTS,
 } from "../_lib/data";
 import {
   apply,
@@ -93,8 +96,68 @@ test("tháp canh bắn quân địch, nâng cấp tháp được trừ hoàn l�
   s.sides[0].era = 1;
   assert.equal(
     towerCost(s.sides[0], 0),
-    ERAS[1].tower.cost - Math.floor(ERAS[0].tower.cost / 2),
+    ERAS[1].towers[0].cost - Math.floor(ERAS[0].towers[0].cost / 2),
   );
+});
+
+test("ô tháp: lúc đầu 1 ô, mua thêm tới 4; ô chưa mở không xây được", () => {
+  const s = newGame();
+  const me = s.sides[0];
+  me.gold = 100_000;
+  assert.equal(me.slots, START_SLOTS);
+  assert.deepEqual(apply(s, 0, { kind: "tower", slot: 1 }), {
+    ok: false,
+    error: "locked",
+  });
+  for (let i = START_SLOTS; i < TOWER_SLOTS; i++) {
+    const g = me.gold;
+    assert.equal(apply(s, 0, { kind: "slot" }).ok, true);
+    assert.equal(g - me.gold, SLOT_COST[i - START_SLOTS]);
+  }
+  assert.deepEqual(apply(s, 0, { kind: "slot" }), { ok: false, error: "max" });
+  assert.equal(apply(s, 0, { kind: "tower", slot: 3, type: 2 }).ok, true);
+  assert.equal(s.sides[0].towers[3]?.type, 2);
+});
+
+test("ba loại tháp: đổi loại được trừ hoàn lại, xây lại đúng loại cũ thì báo tối đa", () => {
+  const s = newGame();
+  s.sides[0].gold = 10_000;
+  apply(s, 0, { kind: "tower", slot: 0, type: 1 });
+  assert.deepEqual(apply(s, 0, { kind: "tower", slot: 0, type: 1 }), {
+    ok: false,
+    error: "max",
+  });
+  assert.equal(
+    towerCost(s.sides[0], 0, 2),
+    ERAS[0].towers[2].cost - Math.floor(ERAS[0].towers[1].cost / 2),
+  );
+  // tháp bắn nhanh vẫn hạ được quân
+  s.sides[1].gold = 1000;
+  apply(s, 1, { kind: "train", unit: 0 });
+  run(s, 60);
+  assert.ok(s.sides[0].kills >= 1);
+});
+
+test("tuyệt kỹ thời đại: phải chờ hồi, quét sạch quân địch nhẹ, không đánh thành", () => {
+  const s = newGame();
+  assert.deepEqual(apply(s, 0, { kind: "special" }), {
+    ok: false,
+    error: "cooldown",
+  });
+  s.sides[0].specialCd = 0;
+  s.sides[1].gold = 1000;
+  for (let i = 0; i < 4; i++) apply(s, 1, { kind: "train", unit: 0 });
+  run(s, 14);
+  const before = s.units.filter((u) => u.side === 1).length;
+  assert.ok(before >= 3);
+  const hp = s.sides[1].hp;
+  const ev: GTEvent[] = [];
+  assert.equal(apply(s, 0, { kind: "special" }, ev).ok, true);
+  assert.ok(ev.some((e) => e.type === "special"));
+  assert.ok(s.sides[0].specialCd > 0);
+  run(s, 3.5);
+  assert.ok(s.units.filter((u) => u.side === 1).length < before);
+  assert.equal(s.sides[1].hp, hp);
 });
 
 test("hết giờ: phân thắng theo % máu thành", () => {

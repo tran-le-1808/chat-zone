@@ -25,7 +25,7 @@ export default function CardModal() {
         }`}
         style={{
           background: `linear-gradient(160deg, ${c.main} 0%, ${c.dark} 100%)`,
-          boxShadow: `0 10px 0 ${c.dark}, 0 26px 50px rgba(0,0,0,0.4)`,
+          boxShadow: `0 6px 16px -8px ${c.dark}, 0 26px 50px rgba(0,0,0,0.4)`,
         }}
       >
         {/* Hoạ tiết chấm bi trên nền lá bài */}
@@ -43,7 +43,7 @@ export default function CardModal() {
             // Điện thoại ngang: 2 cột (nhãn + biểu tượng | nội dung) cho modal rộng, thấp
             isLandscape ? "flex items-center gap-4 px-4 py-4" : "px-5 pb-5 pt-4"
           }`}
-          style={{ background: "linear-gradient(180deg,#fffaf0,#fff1dc)" }}
+          style={{ background: "#ffffff" }}
         >
           <div
             className={
@@ -53,7 +53,7 @@ export default function CardModal() {
             {/* Nhãn loại thẻ */}
             <div
               className="mx-auto -mt-1 inline-block rounded-full px-4 py-1 text-xs uppercase tracking-[0.25em] text-white"
-              style={{ background: c.main, boxShadow: `0 3px 0 ${c.dark}` }}
+              style={{ background: c.main, boxShadow: `0 6px 16px -8px ${c.dark}` }}
             >
               {isChance ? "Thẻ Cơ hội" : "Thẻ Khí vận"}
             </div>
@@ -67,7 +67,7 @@ export default function CardModal() {
               }`}
               style={{
                 background: `radial-gradient(circle at 35% 30%, #fff 0%, ${c.soft} 50%, ${c.main} 100%)`,
-                boxShadow: `0 6px 0 ${c.dark}`,
+                boxShadow: `0 6px 16px -8px ${c.dark}`,
               }}
             >
               {isChance ? "🎁" : "🔮"}

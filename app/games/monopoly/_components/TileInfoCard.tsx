@@ -38,23 +38,23 @@ export default function TileInfoCard({
         role="dialog"
         aria-label={`Thông tin ô ${title}`}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xs overflow-hidden rounded-2xl border border-white/15 bg-slate-950/95 text-white shadow-2xl [@media(max-height:500px)]:max-w-[15rem]"
+        className="w-full max-w-xs overflow-hidden rounded-2xl bg-white text-slate-800 shadow-[0_24px_56px_-18px_rgba(8,10,30,0.6)] ring-1 ring-slate-900/10 [@media(max-height:500px)]:max-w-[15rem]"
       >
         <div
-          className="flex items-center justify-between gap-2 px-3 py-2"
+          className="flex items-center justify-between gap-2 px-3 py-2.5 text-white"
           style={{ background: accent ?? "#475569" }}
         >
           <span className="text-sm font-extrabold drop-shadow">{title}</span>
           <button
             onClick={onClose}
             aria-label="Đóng"
-            className="rounded-full bg-black/25 p-1 hover:bg-black/40"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-black/20 transition hover:bg-black/35"
           >
             <X size={16} />
           </button>
         </div>
         {buyable ? (
-          <dl className="space-y-1 px-3 py-2 text-xs">
+          <dl className="divide-y divide-slate-100 px-3 py-1 text-xs">
             <Row k="Giá mua" v={fmt(tile.landPrice)} />
             <Row k="Tiền thuê hiện tại" v={fmt(rent)} />
             {tile.type === "PROPERTY" && (
@@ -70,7 +70,7 @@ export default function TileInfoCard({
             <Row k="Chủ sở hữu" v={ownerName ?? "Chưa có"} />
           </dl>
         ) : (
-          <p className="px-3 py-2 text-xs text-slate-300">
+          <p className="px-3 py-2.5 text-xs text-slate-500">
             Ô đặc biệt: {title}
           </p>
         )}
@@ -81,9 +81,9 @@ export default function TileInfoCard({
 
 function Row({ k, v }: { k: string; v: string }) {
   return (
-    <div className="flex justify-between gap-3">
-      <dt className="text-slate-400">{k}</dt>
-      <dd className="text-right font-bold">{v}</dd>
+    <div className="flex justify-between gap-3 py-1.5">
+      <dt className="text-slate-500">{k}</dt>
+      <dd className="text-right font-bold tabular-nums text-slate-900">{v}</dd>
     </div>
   );
 }

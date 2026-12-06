@@ -104,8 +104,8 @@ export default function MessageMenu({
                 onClose();
                 run();
               }}
-              className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition hover:bg-white/10 ${
-                danger ? "text-rose-300" : "text-slate-100"
+              className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition hover:bg-surface-2 ${
+                danger ? "text-danger" : "text-fg"
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" />
@@ -124,15 +124,15 @@ export default function MessageMenu({
     >
       {state.sheet ? (
         <div
-          className="absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-white/10 bg-[#161833] pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl"
+          className="absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-line bg-surface pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-pop"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-white/20" />
+          <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-surface-3" />
           {list}
         </div>
       ) : (
         <div
-          className="absolute w-52 overflow-hidden rounded-xl border border-white/10 bg-[#161833] shadow-2xl"
+          className="absolute w-52 overflow-hidden rounded-xl border border-line bg-surface shadow-pop"
           style={{
             left: Math.min(state.x, window.innerWidth - 216),
             top: Math.min(state.y, window.innerHeight - 230),

@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { memo, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
 export type PawnType = "dragon" | "bunny" | "cat" | "lion";
 /** "landing" = bước nhảy cuối của một lượt đi (hiển thị như "moving", nhưng báo trước cú đáp cuối) */
-export type PawnState = "idle" | "moving" | "landing" | "flying" | "winner" | "loser";
+export type PawnState =
+  "idle" | "moving" | "landing" | "flying" | "winner" | "loser";
 
 interface Pawn3DProps {
   type: PawnType;
@@ -55,14 +56,15 @@ const PALETTE: Record<
   },
 };
 
-const SEG = 24;
+// Số mặt chia của khối tròn: 16 là đủ mịn ở cỡ quân cờ trên màn hình (24 tốn gấp ~2,3 lần tam giác)
+const SEG = 16;
 
 /** Vật liệu nhựa mềm bóng nhẹ */
 function Toy({ color, rough = 0.5 }: { color: string; rough?: number }) {
   return <meshStandardMaterial color={color} roughness={rough} metalness={0} />;
 }
 
-export default function Pawn3D({
+function Pawn3D({
   type,
   state = "idle",
   color,
@@ -180,7 +182,7 @@ export default function Pawn3D({
         </mesh>
         {/* Bụng */}
         <mesh position={[0, 0.3, 0.185]} scale={[1, 1.05, 0.42]}>
-          <sphereGeometry args={[0.16, 32, 32]} />
+          <sphereGeometry args={[0.16, 20, 20]} />
           <Toy color={p.belly} />
         </mesh>
 
@@ -293,7 +295,7 @@ export default function Pawn3D({
 
         {/* Khối đầu */}
         <mesh scale={[1.1, 0.95, 1]} castShadow>
-          <sphereGeometry args={[0.32, SEG + 8, SEG + 8]} />
+          <sphereGeometry args={[0.32, SEG + 4, SEG + 4]} />
           <Toy color={p.body} />
         </mesh>
 
@@ -467,3 +469,6 @@ export default function Pawn3D({
     </group>
   );
 }
+
+// Chỉ dựng lại khi đổi nhân vật / trạng thái / màu (không theo mỗi lần tiền thay đổi)
+export default memo(Pawn3D);

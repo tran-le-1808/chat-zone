@@ -31,9 +31,14 @@ interface ChatState {
   sending: boolean;
   creatingGroup: boolean;
   error: string | null;
+  /** Trang danh sách hội thoại đã nạp gần nhất (1 = trang đầu) */
   page: number;
   hasMore: boolean;
   total: number;
+  /** Đang nạp danh sách hội thoại (trang đầu hoặc tải thêm) */
+  loadingConversations: boolean;
+  /** Từ khoá tìm của lần nạp trang đầu gần nhất — bỏ qua kết quả của từ khoá cũ */
+  conversationsQuery: string;
   selectedUser: User | null;
   nextCursor: string | null;
   hasMoreMessages: boolean;
@@ -53,6 +58,8 @@ const initialState: ChatState = {
   page: 1,
   hasMore: false,
   total: 0,
+  loadingConversations: false,
+  conversationsQuery: "",
   selectedUser: null,
   hasMoreMessages: false,
   nextCursor: null,
@@ -486,26 +493,42 @@ const chatSlice = createSlice({
       // GET CONVERSATIONS
       //
 
-      .addCase(getConversations.pending, (state) => {
+      .addCase(getConversations.pending, (state, action) => {
+        const { page = 1, search = "" } = action.meta.arg;
+        // Trang đầu = danh sách mới (có thể đổi từ khoá tìm)
+        if (page === 1) state.conversationsQuery = search;
         state.loading = true;
+        state.loadingConversations = true;
         state.error = null;
       })
 
       .addCase(getConversations.fulfilled, (state, action) => {
-        state.loading = false;
+        const { page = 1, search = "" } = action.meta.arg;
+        // Phản hồi của từ khoá cũ về muộn: bỏ qua, không trộn vào danh sách hiện tại
+        if (search !== state.conversationsQuery) return;
 
-        if (state.page === 1) {
+        state.loading = false;
+        state.loadingConversations = false;
+
+        if (page === 1) {
           state.conversations = action.payload.conversations;
         } else {
-          state.conversations.push(...action.payload.conversations);
+          // Tải thêm: NỐI vào cuối (trước đây luôn thay thế -> mất các hội thoại phía trên).
+          // Bỏ trùng vì hội thoại có thể đã được đẩy lên đầu qua socket.
+          const seen = new Set(state.conversations.map((c) => c._id));
+          for (const c of action.payload.conversations) {
+            if (!seen.has(c._id)) state.conversations.push(c);
+          }
         }
 
+        state.page = page;
         state.hasMore = action.payload.hasMore;
         state.total = action.payload.total;
       })
 
       .addCase(getConversations.rejected, (state, action) => {
         state.loading = false;
+        state.loadingConversations = false;
         state.error = action.payload || "Error";
       })
 
