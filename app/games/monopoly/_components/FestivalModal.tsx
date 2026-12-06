@@ -64,8 +64,8 @@ export default function FestivalModal() {
               className="group flex w-full items-center gap-3 rounded-2xl p-2.5 text-left transition-transform duration-75 active:translate-y-[3px]"
               style={{
                 background: tile.isFestival ? c.soft : "#ffffff",
-                border: `3px solid ${tile.isFestival ? c.main : "#f0e3cc"}`,
-                boxShadow: `0 4px 0 ${tile.isFestival ? c.dark : "#e3d3b5"}`,
+                border: `2px solid ${tile.isFestival ? c.main : "#e6e8ef"}`,
+                boxShadow: `0 6px 16px -8px ${tile.isFestival ? c.dark : "rgba(15,23,42,0.22)"}`,
               }}
             >
               {/* Dải màu nhóm đất */}
@@ -95,7 +95,7 @@ export default function FestivalModal() {
                 className="shrink-0 rounded-xl px-3 py-1.5 text-sm text-white"
                 style={{
                   background: tile.isFestival ? c.dark : c.main,
-                  boxShadow: `0 3px 0 ${c.dark}`,
+                  boxShadow: `0 6px 16px -8px ${c.dark}`,
                 }}
               >
                 {tile.isFestival ? "Đang ×2" : "Mở hội"}

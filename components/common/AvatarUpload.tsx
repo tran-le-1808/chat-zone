@@ -64,11 +64,11 @@ export default function AvatarUpload({
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         aria-label="Đổi ảnh đại diện"
-        className={`group relative h-28 w-28 rounded-full bg-linear-to-br from-[#ffd166] via-[#f4b942] to-[#c81d25] p-[3px] shadow-[0_0_24px_rgba(244,185,66,0.35)] transition sm:h-32 sm:w-32 ${
-          isDragging ? "scale-105" : ""
+        className={`group relative h-28 w-28 rounded-full p-1 ring-1 ring-line transition sm:h-32 sm:w-32 ${
+          isDragging ? "scale-105 ring-2 ring-primary" : ""
         }`}
       >
-        <span className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#11132a]">
+        <span className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-primary-soft">
           {displayImage ? (
             <Image
               src={displayImage}
@@ -77,7 +77,7 @@ export default function AvatarUpload({
               className="object-cover"
             />
           ) : (
-            <span className="text-4xl font-extrabold text-[#ffd166]">
+            <span className="text-4xl font-bold text-accent">
               {name?.charAt(0).toUpperCase() || "U"}
             </span>
           )}
@@ -90,11 +90,11 @@ export default function AvatarUpload({
             Thả ảnh vào đây
           </span>
         </span>
-        <span className="absolute bottom-1 right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#11132a] bg-linear-to-br from-[#c81d25] to-[#e8772e] text-white">
+        <span className="absolute bottom-1 right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-surface bg-brand text-on-primary shadow-sm">
           <Camera className="h-4 w-4" />
         </span>
       </button>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-fg-muted">
         Nhấn hoặc kéo thả ảnh để đổi avatar
       </p>
 

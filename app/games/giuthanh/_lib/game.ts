@@ -27,8 +27,14 @@ import {
   MAX_QUEUE,
   SELL_REFUND,
   siegeMul,
+  SLOT_COST,
+  SPECIAL_CD,
+  SPECIAL_FIRST,
+  SPECIAL_SPAN,
   START_GOLD,
+  START_SLOTS,
   TOWER_SLOTS,
+  type TowerDef,
   type ProjKind,
   type UnitDef,
 } from "./data";
@@ -67,7 +73,7 @@ export interface Projectile {
   dur: number;
   dmg: number;
   splash: number;
-  /** id quân mục tiêu, -1 = thành địch */
+  /** id quân mục tiêu, -1 = thành địch, -2 = đòn tuyệt kỹ (nổ lan đủ sát thương, không đánh thành) */
   target: number;
 }
 
@@ -80,7 +86,16 @@ export interface QueueItem {
 
 export interface Tower {
   era: number;
+  /** 0 cân bằng, 1 bắn nhanh, 2 hạng nặng */
+  type: number;
   cd: number;
+}
+
+/** Một đòn tuyệt kỹ đang chờ rơi */
+export interface Strike {
+  x: number;
+  at: number;
+  era: number;
 }
 
 export interface SideState {
@@ -91,6 +106,11 @@ export interface SideState {
   maxHp: number;
   queue: QueueItem[];
   towers: (Tower | null)[];
+  /** số ô tháp đã mở (1..TOWER_SLOTS) */
+  slots: number;
+  /** hồi chiêu tuyệt kỹ thời đại */
+  specialCd: number;
+  strikes: Strike[];
   farm: number;
   forge: number;
   drumCd: number;
@@ -136,25 +156,29 @@ export type GTEvent =
   | { type: "baseHit"; side: Side; dmg: number }
   | { type: "era"; side: Side; era: number }
   | { type: "drum"; side: Side }
+  | { type: "special"; side: Side; era: number }
   | { type: "over"; winner: Side | null };
 
 export type GTCommand =
   | { kind: "train"; unit: number }
   | { kind: "era" }
-  | { kind: "tower"; slot: number }
+  | { kind: "tower"; slot: number; type?: number }
   | { kind: "sell"; slot: number }
+  | { kind: "slot" }
+  | { kind: "special" }
   | { kind: "drum" }
   | { kind: "farm" }
   | { kind: "forge" };
 
 export type GTError =
-  "gold" | "xp" | "queue" | "slot" | "cooldown" | "max" | "over";
+  "gold" | "xp" | "queue" | "slot" | "locked" | "cooldown" | "max" | "over";
 export const GT_ERROR_VI: Record<GTError, string> = {
   gold: "Không đủ vàng",
   xp: "Chưa đủ uy danh",
   queue: "Hàng chờ đã đầy",
   slot: "Ô tháp không hợp lệ",
-  cooldown: "Trống trận đang hồi",
+  locked: "Ô tháp chưa mở",
+  cooldown: "Chưa hồi xong",
   max: "Đã đạt mức tối đa",
   over: "Trận đã kết thúc",
 };
@@ -165,11 +189,22 @@ export const unitDef = (u: { era: number; kind: number }): UnitDef =>
 /** mép trước của thành phe `side` */
 export const baseFront = (side: Side) => BASE_X[side] + dirOf(side) * BASE_HALF;
 export const spawnX = (side: Side) => baseFront(side) + dirOf(side) * 14;
-/** vị trí đặt tháp trên tường thành */
+/** vị trí đặt tháp: 0 tường trước, 1 nóc thành, 2-3 trên giàn tháp phụ phía sau */
+const SLOT_POS = [
+  { dx: 28, y: 92 },
+  { dx: -14, y: 128 },
+  { dx: -44, y: 168 },
+  { dx: -10, y: 200 },
+];
 export const towerPos = (side: Side, slot: number) => ({
-  x: BASE_X[side] + dirOf(side) * (slot === 0 ? 28 : -14),
-  y: slot === 0 ? 92 : 128,
+  x: BASE_X[side] + dirOf(side) * SLOT_POS[slot].dx,
+  y: SLOT_POS[slot].y,
 });
+export const towerDef = (tw: { era: number; type: number }): TowerDef =>
+  ERAS[tw.era].towers[tw.type] ?? ERAS[tw.era].towers[0];
+/** giá mở ô tháp kế tiếp; null khi đã mở hết */
+export const slotCost = (me: Pick<SideState, "slots">): number | null =>
+  me.slots >= TOWER_SLOTS ? null : SLOT_COST[me.slots - START_SLOTS];
 export const incomeOf = (s: SideState) =>
   (BASE_INCOME + FARM_INCOME * s.farm) * ERAS[s.era].income * s.incomeMul;
 
@@ -182,6 +217,9 @@ function newSide(incomeMul: number): SideState {
     maxHp: ERAS[0].baseHp,
     queue: [],
     towers: new Array<Tower | null>(TOWER_SLOTS).fill(null),
+    slots: START_SLOTS,
+    specialCd: SPECIAL_FIRST,
+    strikes: [],
     farm: 0,
     forge: 0,
     drumCd: 0,
@@ -244,21 +282,47 @@ export function apply(
     case "tower": {
       if (c.slot < 0 || c.slot >= TOWER_SLOTS)
         return { ok: false, error: "slot" };
-      const cur = me.towers[c.slot];
-      if (cur && cur.era >= me.era) return { ok: false, error: "max" };
-      // nâng cấp tháp cũ: trừ phần hoàn lại của tháp cũ
-      const cost =
-        ERAS[me.era].tower.cost -
-        (cur ? Math.floor(ERAS[cur.era].tower.cost * SELL_REFUND) : 0);
+      if (c.slot >= me.slots) return { ok: false, error: "locked" };
+      const type = c.type ?? 0;
+      if (type < 0 || type > 2) return { ok: false, error: "slot" };
+      const cost = towerCost(me, c.slot, type);
+      if (cost === null) return { ok: false, error: "max" };
       if (me.gold < cost) return { ok: false, error: "gold" };
       me.gold -= cost;
-      me.towers[c.slot] = { era: me.era, cd: 0.5 };
+      me.towers[c.slot] = { era: me.era, type, cd: 0.5 };
+      return { ok: true };
+    }
+    case "slot": {
+      const cost = slotCost(me);
+      if (cost === null) return { ok: false, error: "max" };
+      if (me.gold < cost) return { ok: false, error: "gold" };
+      me.gold -= cost;
+      me.slots++;
+      return { ok: true };
+    }
+    case "special": {
+      if (me.specialCd > 0) return { ok: false, error: "cooldown" };
+      const sp = ERAS[me.era].special;
+      me.specialCd = SPECIAL_CD;
+      const dir = dirOf(side);
+      const from = baseFront(side) + dir * 40;
+      const span = baseFront(side === 0 ? 1 : 0) - dir * 10 - from;
+      for (let i = 0; i < sp.strikes; i++) {
+        // rải đều từ cửa thành mình tới thành địch, lệch nhẹ cho tự nhiên (tất định)
+        const k = (i + 0.5 + Math.sin(i * 12.9898 + s.t) * 0.3) / sp.strikes;
+        me.strikes.push({
+          x: from + span * k,
+          at: s.t + (i / sp.strikes) * SPECIAL_SPAN,
+          era: me.era,
+        });
+      }
+      events?.push({ type: "special", side, era: me.era });
       return { ok: true };
     }
     case "sell": {
       const cur = me.towers[c.slot];
       if (!cur) return { ok: false, error: "slot" };
-      me.gold += Math.floor(ERAS[cur.era].tower.cost * SELL_REFUND);
+      me.gold += Math.floor(towerDef(cur).cost * SELL_REFUND);
       me.towers[c.slot] = null;
       return { ok: true };
     }
@@ -288,16 +352,18 @@ export function apply(
   }
 }
 
-/** Giá nâng / xây tháp ở ô `slot` (đã trừ hoàn lại tháp cũ); null = không xây được */
+/** Giá xây / đổi tháp loại `type` ở ô `slot` (đã trừ hoàn lại tháp cũ); null = đã là tháp đó */
 export function towerCost(
-  me: Pick<SideState, "era" | "towers">,
+  me: { era: number; towers: ({ era: number; type: number } | null)[] },
   slot: number,
+  type = 0,
 ): number | null {
   const cur = me.towers[slot];
-  if (cur && cur.era >= me.era) return null;
-  return (
-    ERAS[me.era].tower.cost -
-    (cur ? Math.floor(ERAS[cur.era].tower.cost * SELL_REFUND) : 0)
+  if (cur && cur.era === me.era && cur.type === type) return null;
+  return Math.max(
+    0,
+    ERAS[me.era].towers[type].cost -
+      (cur ? Math.floor(towerDef(cur).cost * SELL_REFUND) : 0),
   );
 }
 
@@ -307,6 +373,7 @@ const PROJ_SPEED: Record<ProjKind, number> = {
   bullet: 1100,
   shell: 420,
   bolt: 1400,
+  plasma: 900,
 };
 
 function fire(
@@ -429,6 +496,28 @@ export function step(s: GTState, dt = DT): GTEvent[] {
     me.gold += incomeOf(me) * dt;
     me.drumCd = Math.max(0, me.drumCd - dt);
     me.drumLeft = Math.max(0, me.drumLeft - dt);
+    me.specialCd = Math.max(0, me.specialCd - dt);
+    if (me.strikes.length) {
+      const dir = dirOf(side);
+      me.strikes = me.strikes.filter((k) => {
+        if (k.at > s.t) return true;
+        const sp = ERAS[k.era].special;
+        fire(
+          s,
+          side,
+          sp.proj,
+          k.x - dir * 90,
+          330,
+          k.x,
+          0,
+          sp.dmg,
+          sp.splash,
+          -2,
+          ev,
+        );
+        return false;
+      });
+    }
     const head = me.queue[0];
     if (head) {
       const onField = s.units.filter((u) => u.side === side).length;
@@ -519,7 +608,7 @@ export function step(s: GTState, dt = DT): GTEvent[] {
       if (!tw) return;
       tw.cd = Math.max(0, tw.cd - dt);
       if (tw.cd > 0) return;
-      const def = ERAS[tw.era].tower;
+      const def = towerDef(tw);
       const near = nearestEnemy(s, side, baseFront(side), 0);
       if (!near || near.gap > def.range) return;
       tw.cd = def.cd;
@@ -552,14 +641,22 @@ export function step(s: GTState, dt = DT): GTEvent[] {
       const foeSide: Side = p.side === 0 ? 1 : 0;
       let hitX = p.x1;
       if (p.target === -1) damageBase(s, foeSide, p.dmg, ev);
-      else {
+      else if (p.target === -2) {
+        for (const u of s.units)
+          if (
+            u.side === foeSide &&
+            u.hp > 0 &&
+            Math.abs(u.x - hitX) <= p.splash
+          )
+            damageUnit(u, p.dmg);
+      } else {
         const t = s.units.find((u) => u.id === p.target && u.hp > 0);
         if (t) {
           damageUnit(t, p.dmg);
           hitX = t.x;
         }
       }
-      if (p.splash > 0)
+      if (p.splash > 0 && p.target !== -2)
         for (const u of s.units)
           if (
             u.side === foeSide &&

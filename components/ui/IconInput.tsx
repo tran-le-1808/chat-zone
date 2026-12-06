@@ -3,7 +3,7 @@
 import { useState, type ComponentPropsWithRef } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Eye, EyeOff } from "lucide-react";
-import { ui } from "./styles";
+import { kit } from "./kit";
 
 type Props = ComponentPropsWithRef<"input"> & {
   label: string;
@@ -28,25 +28,24 @@ export default function IconInput({
   const [show, setShow] = useState(false);
   const isPassword = type === "password";
   const id = inputProps.id ?? inputProps.name;
+  const msgId = id ? `${id}-msg` : undefined;
 
   return (
     <div>
-      <label
-        htmlFor={id}
-        className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-400"
-      >
+      <label htmlFor={id} className={kit.label}>
         {label}
       </label>
       <div
-        className={`${ui.field} ${error ? "border-[#c81d25]/70" : ""} ${disabled ? "opacity-60" : ""}`}
+        className={`${kit.field} h-11 ${error ? "border-danger focus-within:border-danger focus-within:ring-danger/15" : ""} ${disabled ? "bg-surface-2" : ""}`}
       >
-        <Icon className="h-4 w-4 shrink-0 text-[#f4b942]/80" />
+        <Icon className="h-4 w-4 shrink-0 text-fg-subtle" aria-hidden />
         <input
           id={id}
           type={isPassword && show ? "text" : type}
           disabled={disabled}
           aria-invalid={!!error}
-          className="w-full min-w-0 bg-transparent text-[15px] text-white outline-none placeholder:text-slate-500 disabled:cursor-not-allowed"
+          aria-describedby={error || hint ? msgId : undefined}
+          className="h-full w-full min-w-0 bg-transparent text-[15px] text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed disabled:text-fg-muted"
           {...inputProps}
         />
         {isPassword && (
@@ -54,20 +53,20 @@ export default function IconInput({
             type="button"
             onClick={() => setShow((s) => !s)}
             aria-label={show ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-            className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:text-[#ffd166]"
+            className="-mr-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-subtle transition-colors hover:bg-surface-2 hover:text-fg"
           >
-            {show ? (
-              <EyeOff className="h-4 w-4" />
-            ) : (
-              <Eye className="h-4 w-4" />
-            )}
+            {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         )}
       </div>
       {error ? (
-        <p className="mt-1.5 text-xs font-medium text-[#ff8a7a]">{error}</p>
+        <p id={msgId} className="mt-1.5 text-[13px] font-medium text-danger">
+          {error}
+        </p>
       ) : hint ? (
-        <p className="mt-1.5 text-xs text-slate-500">{hint}</p>
+        <p id={msgId} className="mt-1.5 text-[13px] text-fg-subtle">
+          {hint}
+        </p>
       ) : null}
     </div>
   );

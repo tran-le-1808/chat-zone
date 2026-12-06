@@ -2,6 +2,8 @@
 
 import React from "react";
 import { useOptionalVoice } from "../_context/VoiceContext";
+import { Loader2, Mic, MicOff, PhoneOff, Volume2 } from "lucide-react";
+import { hud } from "./ui/hud";
 
 /**
  * Nút điều khiển voice chat.
@@ -12,7 +14,7 @@ export default function VoiceControls({
   variant,
 }: {
   /** lobby: thanh nút · game: nút tròn nổi (bàn cờ) · stack: nút tròn xếp dọc, nằm trong bố cục */
-  variant: "lobby" | "game" | "stack";
+  variant: "lobby" | "game" | "stack" | "rail";
 }) {
   const voice = useOptionalVoice();
   if (!voice) return null;
@@ -92,8 +94,76 @@ export default function VoiceControls({
     );
   }
 
-  // ===== Trong game: nút tròn nổi =====
   if (!supported) return null;
+
+  // ===== Trong thanh công cụ bàn cờ: nút biểu tượng phẳng =====
+  if (variant === "rail") {
+    if (!enabled) {
+      return (
+        <button
+          type="button"
+          disabled={connecting}
+          onClick={() => void join()}
+          aria-label="Bật voice chat"
+          title="Bật voice chat"
+          className={`${hud.btn} disabled:opacity-60`}
+        >
+          {connecting ? (
+            <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+          ) : (
+            <Mic className="h-5 w-5" aria-hidden />
+          )}
+          {count > 0 && (
+            <span className={`${hud.badge} bg-emerald-500`}>{count}</span>
+          )}
+        </button>
+      );
+    }
+    return (
+      <>
+        <button
+          type="button"
+          onClick={toggleMute}
+          aria-label={muted ? "Mở mic" : "Tắt mic"}
+          aria-pressed={!muted}
+          title={muted ? "Mở mic" : "Tắt mic"}
+          className={`${hud.btn} ${
+            muted
+              ? "bg-rose-50 text-rose-600 hover:bg-rose-100 hover:text-rose-700"
+              : "bg-emerald-500 text-white hover:bg-emerald-600 hover:text-white"
+          }`}
+        >
+          {muted ? (
+            <MicOff className="h-5 w-5" aria-hidden />
+          ) : (
+            <Mic className="h-5 w-5" aria-hidden />
+          )}
+        </button>
+        {audioBlocked && (
+          <button
+            type="button"
+            onClick={resumeAudio}
+            aria-label="Bật âm thanh để nghe mọi người"
+            title="Bấm để nghe mọi người"
+            className={`${hud.btn} bg-amber-400 text-amber-950 hover:bg-amber-300`}
+          >
+            <Volume2 className="h-5 w-5" aria-hidden />
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={leave}
+          aria-label="Rời voice chat"
+          title="Rời voice chat"
+          className={hud.btn}
+        >
+          <PhoneOff className="h-5 w-5" aria-hidden />
+        </button>
+      </>
+    );
+  }
+
+  // ===== Trong game: nút tròn nổi =====
   const round =
     variant === "stack"
       ? // Cột hẹp: nút nhỏ, xếp ngang tự xuống dòng (không chiếm chỗ góc cơ)

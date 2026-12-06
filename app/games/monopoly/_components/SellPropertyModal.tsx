@@ -58,8 +58,8 @@ export default function SellPropertyModal({
                   key={tile.id}
                   className="flex items-center gap-3 rounded-2xl bg-white p-2.5 text-left"
                   style={{
-                    border: "3px solid #f0e3cc",
-                    boxShadow: "0 4px 0 #e3d3b5",
+                    border: "1px solid #e6e8ef",
+                    boxShadow: "0 6px 16px -8px rgba(15,23,42,0.22)",
                   }}
                 >
                   <span

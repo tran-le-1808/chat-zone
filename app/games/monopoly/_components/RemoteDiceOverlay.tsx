@@ -74,9 +74,9 @@ export default function RemoteDiceOverlay() {
             background: done
               ? "linear-gradient(180deg,#ffc23d,#d99500)"
               : "linear-gradient(180deg,#3fa9f5,#1f7fc4)",
-            boxShadow: `0 5px 0 ${done ? "#a87200" : "#16609a"}, 0 10px 20px rgba(0,0,0,0.3)`,
+            boxShadow: `0 6px 16px -8px ${done ? "#a87200" : "#16609a"}, 0 10px 20px rgba(0,0,0,0.3)`,
             textShadow: "0 2px 0 rgba(0,0,0,0.2)",
-            border: "4px solid #fffaf0",
+            border: "4px solid #ffffff",
           }}
         >
           <span className="max-w-[9rem] truncate">{show.name}</span>

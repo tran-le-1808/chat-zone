@@ -1,9 +1,10 @@
 /**
- * DỮ LIỆU GIỮ THÀNH NGÀN NĂM: 4 thời đại, mỗi thời đại 3 loại quân + 1 loại tháp canh.
+ * DỮ LIỆU GIỮ THÀNH NGÀN NĂM: 5 thời đại, mỗi thời đại 3 loại quân + 1 loại tháp canh.
  * Đơn vị: thế giới rộng W (px logic), thời gian giây, tốc độ px/giây.
  */
 export type Role = "melee" | "ranged" | "heavy";
-export type ProjKind = "stone" | "arrow" | "bullet" | "shell" | "bolt";
+export type ProjKind =
+  "stone" | "arrow" | "bullet" | "shell" | "bolt" | "plasma";
 
 export interface UnitDef {
   name: string;
@@ -46,10 +47,27 @@ export interface EraDef {
   /** hệ số thu nhập thụ động */
   income: number;
   units: [UnitDef, UnitDef, UnitDef];
+  /** 3 loại tháp: 0 cân bằng, 1 bắn nhanh, 2 hạng nặng (nổ lan, tầm xa) */
+  towers: [TowerDef, TowerDef, TowerDef];
+  special: SpecialDef;
+}
+
+/** Tuyệt kỹ thời đại: trút một loạt đòn từ trời xuống khắp chiến tuyến, chỉ trúng quân địch */
+export interface SpecialDef {
+  name: string;
+  desc: string;
+  proj: ProjKind;
+  /** sát thương mỗi đòn (đánh đủ mọi quân địch trong bán kính) */
+  dmg: number;
+  strikes: number;
+  splash: number;
+}
+
+interface RawEra extends Omit<EraDef, "towers" | "special"> {
   tower: TowerDef;
 }
 
-export const ERAS: EraDef[] = [
+const RAW: RawEra[] = [
   {
     name: "Văn Lang",
     tag: "Thời đồ đồng",
@@ -227,7 +245,7 @@ export const ERAS: EraDef[] = [
   {
     name: "Cơ Khí",
     tag: "Thời máy móc",
-    xpNext: Infinity,
+    xpNext: 12000,
     baseHp: 2500,
     income: 5,
     units: [
@@ -282,7 +300,168 @@ export const ERAS: EraDef[] = [
       splash: 30,
     },
   },
+  {
+    name: "Tinh Tú",
+    tag: "Thời không gian",
+    xpNext: Infinity,
+    baseHp: 3800,
+    income: 8,
+    units: [
+      {
+        name: "Kiếm sĩ plasma",
+        role: "melee",
+        cost: 420,
+        hp: 1750,
+        dmg: 250,
+        range: 9,
+        speed: 50,
+        cd: 0.85,
+        train: 1.5,
+        w: 20,
+        h: 42,
+      },
+      {
+        name: "Xạ thủ laser",
+        role: "ranged",
+        cost: 650,
+        hp: 950,
+        dmg: 230,
+        range: 240,
+        speed: 44,
+        cd: 1.25,
+        train: 1.8,
+        w: 18,
+        h: 40,
+        proj: "plasma",
+      },
+      {
+        name: "Rồng giáp Lạc Long",
+        role: "heavy",
+        cost: 2600,
+        hp: 5800,
+        dmg: 540,
+        range: 170,
+        speed: 34,
+        cd: 1.6,
+        train: 4.4,
+        w: 58,
+        h: 66,
+        proj: "plasma",
+        splash: 40,
+      },
+    ],
+    tower: {
+      name: "Tháp laser",
+      cost: 2500,
+      dmg: 320,
+      range: 360,
+      cd: 1.1,
+      proj: "plasma",
+      splash: 30,
+    },
+  },
 ];
+
+const TOWER_KINDS: {
+  rapid: [string, ProjKind];
+  heavy: [string, ProjKind];
+  special: SpecialDef;
+}[] = [
+  {
+    rapid: ["Chòi ná liên hoàn", "stone"],
+    heavy: ["Máy bắn đá lớn", "stone"],
+    special: {
+      name: "Mưa đá lở núi",
+      desc: "Đá tảng trút xuống khắp chiến tuyến",
+      proj: "stone",
+      dmg: 66,
+      strikes: 14,
+      splash: 58,
+    },
+  },
+  {
+    rapid: ["Giàn hoả tiễn", "arrow"],
+    heavy: ["Máy phóng đá thành", "stone"],
+    special: {
+      name: "Vạn tiễn xuyên mây",
+      desc: "Mưa tên lửa phủ kín trận địa",
+      proj: "arrow",
+      dmg: 150,
+      strikes: 16,
+      splash: 52,
+    },
+  },
+  {
+    rapid: ["Súng hoả mai bàn", "bullet"],
+    heavy: ["Đại pháo thần công", "shell"],
+    special: {
+      name: "Pháo kích liên hoàn",
+      desc: "Đạn pháo dội xuống đầu quân địch",
+      proj: "shell",
+      dmg: 345,
+      strikes: 14,
+      splash: 62,
+    },
+  },
+  {
+    rapid: ["Súng máy hơi nước", "bullet"],
+    heavy: ["Pháo điện từ", "bolt"],
+    special: {
+      name: "Sấm sét cơ khí",
+      desc: "Tia sét quét từ thành ta tới thành địch",
+      proj: "bolt",
+      dmg: 800,
+      strikes: 18,
+      splash: 55,
+    },
+  },
+  {
+    rapid: ["Súng xung ion", "plasma"],
+    heavy: ["Pháo plasma", "plasma"],
+    special: {
+      name: "Quỹ đạo oanh tạc",
+      desc: "Vệ tinh dội cầu năng lượng khắp chiến tuyến",
+      proj: "plasma",
+      dmg: 1800,
+      strikes: 18,
+      splash: 55,
+    },
+  },
+];
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Nhà chính trâu gấp BASE_HP_MUL lần so với máu gốc trong bảng */
+export const BASE_HP_MUL = 3;
+
+export const ERAS: EraDef[] = RAW.map(({ tower, ...e }, i) => {
+  const k = TOWER_KINDS[i];
+  return {
+    ...e,
+    baseHp: e.baseHp * BASE_HP_MUL,
+    towers: [
+      tower,
+      {
+        name: k.rapid[0],
+        proj: k.rapid[1],
+        cost: Math.round(tower.cost * 1.5),
+        dmg: Math.round(tower.dmg * 0.45),
+        cd: r2(tower.cd * 0.38),
+        range: Math.round(tower.range * 0.9),
+      },
+      {
+        name: k.heavy[0],
+        proj: k.heavy[1],
+        cost: Math.round(tower.cost * 2.6),
+        dmg: Math.round(tower.dmg * 2.4),
+        cd: r2(tower.cd * 1.35),
+        range: Math.round(tower.range * 1.15),
+        splash: Math.max(tower.splash ?? 0, 55),
+      },
+    ],
+    special: k.special,
+  };
+});
 
 export const W = 1800;
 export const BASE_X: [number, number] = [90, W - 90];
@@ -293,7 +472,14 @@ export const FARM_INCOME = 1.4;
 export const FARM_COST = [70, 160, 320];
 export const MAX_QUEUE = 5;
 export const MAX_FIELD = 14;
-export const TOWER_SLOTS = 2;
+/** Số ô tháp tối đa; lúc đầu mở START_SLOTS ô, mua thêm theo SLOT_COST */
+export const TOWER_SLOTS = 4;
+export const START_SLOTS = 1;
+export const SLOT_COST = [200, 550, 1300];
+/** Tuyệt kỹ thời đại: hồi chiêu, lần đầu dùng được sau SPECIAL_FIRST giây, các đòn rơi trong SPECIAL_SPAN giây */
+export const SPECIAL_CD = 75;
+export const SPECIAL_FIRST = 40;
+export const SPECIAL_SPAN = 2.2;
 export const SELL_REFUND = 0.5;
 /** Hồi trống trận */
 export const DRUM_CD = 45;

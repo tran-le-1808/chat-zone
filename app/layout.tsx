@@ -51,7 +51,7 @@ export default function RootLayout({
             {children}
           </SocketProvider>
         </ReduxProvider>
-        <Toaster position="top-right" richColors closeButton />
+        <Toaster position="top-right" richColors closeButton theme="system" />
         <ConfirmHost />
       </body>
     </html>

@@ -27,11 +27,15 @@ const RULES: [string, string][] = [
   ],
   [
     "🏯",
-    "Đủ uy danh thì lên thời đại mới: Văn Lang → Đại Việt → Hoả Khí → Cơ Khí, thành vững hơn, quân mạnh hơn.",
+    "Đủ uy danh thì lên thời đại mới: Văn Lang → Đại Việt → Hoả Khí → Cơ Khí → Tinh Tú, thành vững hơn, quân mạnh hơn.",
   ],
   [
     "🗼",
-    "Xây tháp canh trên tường thành để bắn quân áp sát; lên thời đại thì nâng cấp tháp.",
+    "Tháp canh có 3 loại mỗi thời đại: cân bằng, bắn nhanh, hạng nặng (nổ lan). Lúc đầu có 1 ô tháp, bỏ vàng dựng giàn để mở tới 4 ô.",
+  ],
+  [
+    "🌋",
+    "Tuyệt kỹ thời đại: trút mưa đá, tên lửa, đạn pháo, sấm sét hay cầu plasma xuống khắp chiến tuyến, quét sạch lính nhẹ của địch. Hồi 75 giây.",
   ],
   [
     "🥁",
@@ -74,7 +78,7 @@ export default function GTLobby({
             Giữ Thành Ngàn Năm
           </h1>
           <p className="mt-1 max-w-md text-sm text-white/85">
-            Dẫn quân qua bốn thời đại, giữ vững thành mình và đánh sập thành
+            Dẫn quân qua năm thời đại, giữ vững thành mình và đánh sập thành
             địch trên chiến tuyến.
           </p>
           <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-bold">
@@ -127,9 +131,9 @@ export default function GTLobby({
             ))}
           </ul>
           <p className="mt-4 text-xs text-slate-500">
-            Phím tắt: <b>1 2 3</b> luyện quân · <b>Q</b> trống trận · <b>E</b>{" "}
-            lên thời đại · <b>F</b> rèn · <b>R</b> ruộng · <b>← →</b> / kéo
-            chuột để xem chiến trường · <b>Space</b> tạm dừng.
+            Phím tắt: <b>1 2 3</b> luyện quân · <b>Q</b> trống trận · <b>W</b>{" "}
+            tuyệt kỹ · <b>E</b> lên thời đại · <b>F</b> rèn · <b>R</b> ruộng ·{" "}
+            <b>← →</b> / kéo chuột để xem chiến trường · <b>Space</b> tạm dừng.
           </p>
         </div>
       </div>

@@ -12,6 +12,7 @@ export type GTSfx =
   | "bullet"
   | "shell"
   | "bolt"
+  | "plasma"
   | "boom"
   | "die"
   | "baseHit"
@@ -32,6 +33,7 @@ const GAP: Partial<Record<GTSfx, number>> = {
   bullet: 0.07,
   shell: 0.15,
   bolt: 0.08,
+  plasma: 0.07,
   boom: 0.12,
   die: 0.1,
   baseHit: 0.25,
@@ -195,6 +197,12 @@ class GTSound {
       case "bolt":
         this.tone(t, 1400, 0.16, 0.08 * v, "sawtooth", 180);
         this.noiseHit(t, "highpass", 3500, 0.1, 0.18 * v, 0.7);
+        break;
+      case "plasma":
+        // tiếng xung năng lượng: quét tần cao xuống + rè nhẹ
+        this.tone(t, 2200, 0.18, 0.07 * v, "sine", 420);
+        this.tone(t, 660, 0.12, 0.05 * v, "square", 330);
+        this.noiseHit(t, "bandpass", 5000, 0.08, 0.08 * v, 2);
         break;
       case "boom":
         this.tone(t, 140, 0.55, 0.5 * v, "sine", 30);

@@ -71,7 +71,7 @@ export default function RentNotification() {
             : "rounded-[26px] px-4 pb-3 pt-2.5"
         }`}
         style={{
-          background: "linear-gradient(180deg,#fffaf0 0%,#fff1dc 100%)",
+          background: "#ffffff",
           border: `${isCompact ? 3 : 4}px solid ${TOY_COLORS.gold.main}`,
           boxShadow: `0 ${isCompact ? 4 : 6}px 0 ${TOY_COLORS.gold.dark}, 0 14px 30px rgba(0,0,0,0.3)`,
           color: "#2b2f48",

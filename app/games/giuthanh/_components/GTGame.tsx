@@ -29,6 +29,8 @@ import {
   MATCH_TIME,
   MAX_QUEUE,
   SIEGE_START,
+  SPECIAL_CD,
+  TOWER_SLOTS,
   W,
 } from "../_lib/data";
 import {
@@ -38,6 +40,7 @@ import {
   incomeOf,
   step,
   newGame,
+  slotCost,
   towerCost,
   type GTCommand,
   type GTEvent,
@@ -53,6 +56,7 @@ import {
   type GTLevel,
 } from "../_lib/bot";
 import {
+  addCorpse,
   burst,
   makeCamera,
   newFx,
@@ -74,8 +78,18 @@ const UNIT_ICONS = [
   ["🗡️", "🏹", "🐎"],
   ["🛡️", "🎯", "💣"],
   ["🤖", "⚡", "🦾"],
+  ["⚔️", "🔫", "🐉"],
 ];
-const TOWER_ICONS = ["🪵", "🎯", "🧨", "🗼"];
+/** biểu tượng tháp theo [thời đại][loại: cân bằng, bắn nhanh, hạng nặng] */
+const TOWER_ICONS = [
+  ["🪵", "🪃", "🪨"],
+  ["🏹", "🎆", "🏰"],
+  ["🧨", "🔫", "💥"],
+  ["🗼", "⚙️", "🧲"],
+  ["🔦", "💠", "☄️"],
+];
+const TOWER_KIND = ["Cân bằng", "Bắn nhanh", "Hạng nặng"];
+const SPECIAL_ICONS = ["🌋", "🔥", "💣", "🌩️", "🛰️"];
 
 interface Hud {
   t: number;
@@ -89,7 +103,9 @@ interface Hud {
   foeMaxHp: number;
   foeEra: number;
   queue: { era: number; kind: number; left: number; total: number }[];
-  towers: ({ era: number } | null)[];
+  towers: ({ era: number; type: number } | null)[];
+  slots: number;
+  specialCd: number;
   farm: number;
   forge: number;
   drumCd: number;
@@ -115,7 +131,9 @@ function snap(s: GTState): Hud {
     foeMaxHp: b.maxHp,
     foeEra: b.era,
     queue: a.queue.map((q) => ({ ...q })),
-    towers: a.towers.map((t) => (t ? { era: t.era } : null)),
+    towers: a.towers.map((t) => (t ? { era: t.era, type: t.type } : null)),
+    slots: a.slots,
+    specialCd: a.specialCd,
     farm: a.farm,
     forge: a.forge,
     drumCd: a.drumCd,
@@ -153,6 +171,8 @@ export default function GTGame({
   const [speed, setSpeed] = useState(1);
   const [muted, setMuted] = useState(() => gtSound.muted);
   const [gameKey, setGameKey] = useState(0);
+  /** ô tháp đang mở bảng chọn loại tháp */
+  const [towerMenu, setTowerMenu] = useState<number | null>(null);
 
   const cmd = useCallback((c: GTCommand) => {
     const s = sRef.current;
@@ -232,10 +252,33 @@ export default function GTGame({
               2,
               0,
             );
-          else burst(fx, e.x, e.y, 2, "#d9c7a0", 30, 2);
+          else if (e.kind === "plasma") {
+            const glow = SIDE_COLORS[e.side].glow;
+            burst(
+              fx,
+              e.x,
+              Math.max(3, e.y),
+              e.splash >= 50 ? 16 : 8,
+              glow,
+              110,
+              3,
+              40,
+            );
+            burst(fx, e.x, Math.max(3, e.y), 5, "#ffffff", 60, 2, 0);
+            if (e.splash >= 50) {
+              fx.shake = Math.min(5, fx.shake + 0.6);
+              gtSound.play("boom", vol(e.x) * 0.5);
+            }
+          } else if (e.splash >= 50) {
+            burst(fx, e.x, 4, 14, "#b9a88a", 110, 3.2);
+            burst(fx, e.x, 2, 6, "#6b5a45", 70, 2.5);
+            fx.shake = Math.min(5, fx.shake + 0.6);
+            gtSound.play("boom", vol(e.x) * 0.6);
+          } else burst(fx, e.x, e.y, 2, "#d9c7a0", 30, 2);
           break;
         case "die": {
           const c = SIDE_COLORS[e.side];
+          addCorpse(fx, e);
           burst(fx, e.x, 14, 12, c.main, 80, 3);
           burst(fx, e.x, 10, 5, "#8a1a1a", 50, 2);
           gtSound.play("die", vol(e.x));
@@ -273,6 +316,24 @@ export default function GTGame({
           if (e.side === 1)
             toast("Địch nổi trống trận!", { icon: "🥁", id: "gt-drum" });
           break;
+        case "special": {
+          const sp = ERAS[e.era].special;
+          fx.flash = 0.8;
+          fx.flashColor = e.side === 0 ? "#ffcf70" : "#7fb6ff";
+          fx.shake = Math.min(8, fx.shake + 3);
+          gtSound.play("drum");
+          if (e.side === 1)
+            toast(`Địch tung tuyệt kỹ: ${sp.name}!`, {
+              icon: SPECIAL_ICONS[e.era],
+              id: "gt-special",
+            });
+          else
+            toast.success(sp.name, {
+              description: sp.desc,
+              id: "gt-special",
+            });
+          break;
+        }
         case "over":
           gtSound.play(e.winner === 0 ? "win" : "lose");
           break;
@@ -404,6 +465,7 @@ export default function GTGame({
         "2": { kind: "train", unit: 1 },
         "3": { kind: "train", unit: 2 },
         q: { kind: "drum" },
+        w: { kind: "special" },
         e: { kind: "era" },
         f: { kind: "forge" },
         r: { kind: "farm" },
@@ -604,6 +666,20 @@ export default function GTGame({
             </button>
           </div>
         )}
+        {h && towerMenu !== null && towerMenu < h.slots && !h.ended && (
+          <TowerPicker
+            hud={h}
+            slot={towerMenu}
+            onPick={(type) => {
+              if (cmd({ kind: "tower", slot: towerMenu, type }))
+                setTowerMenu(null);
+            }}
+            onSell={() => {
+              if (cmd({ kind: "sell", slot: towerMenu })) setTowerMenu(null);
+            }}
+            onClose={() => setTowerMenu(null)}
+          />
+        )}
         {h?.ended && <EndCard hud={h} onAgain={restart} onExit={onExit} />}
       </div>
 
@@ -681,48 +757,37 @@ export default function GTGame({
               />
             ))}
             <span className="mx-0.5 w-px shrink-0 bg-white/10" />
-            {h.towers.map((tw, slot) => {
-              const cost = towerCost(
-                {
-                  era: h.era,
-                  towers: h.towers.map((t) =>
-                    t ? { era: t.era, cd: 0 } : null,
-                  ),
-                },
-                slot,
-              );
-              const label = tw
-                ? cost === null
-                  ? ERAS[tw.era].tower.name
-                  : `Nâng ${ERAS[h.era].tower.name}`
-                : ERAS[h.era].tower.name;
-              return (
-                <ActBtn
-                  key={`t${slot}`}
-                  icon={tw ? TOWER_ICONS[tw.era] : "🏗️"}
-                  title={`Tháp ${slot + 1}`}
-                  sub={cost === null ? "Tối đa" : `${cost}`}
-                  disabled={cost === null || h.gold < cost}
-                  onClick={() => cmd({ kind: "tower", slot })}
-                  info={label}
-                  extra={
-                    tw ? (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          cmd({ kind: "sell", slot });
-                        }}
-                        className="absolute -right-1 -top-1 rounded-full bg-black/70 px-1 text-[9px] font-bold text-white/80 hover:text-white"
-                        title="Bán tháp (hoàn 50%)"
-                      >
-                        Bán
-                      </button>
-                    ) : undefined
-                  }
-                />
-              );
-            })}
+            {h.towers.slice(0, h.slots).map((tw, slot) => (
+              <ActBtn
+                key={`t${slot}`}
+                icon={tw ? TOWER_ICONS[tw.era][tw.type] : "🏗️"}
+                title={`Tháp ${slot + 1}`}
+                sub={
+                  tw
+                    ? tw.era < h.era
+                      ? "Nâng cấp"
+                      : TOWER_KIND[tw.type]
+                    : "Xây tháp"
+                }
+                glow={towerMenu === slot}
+                onClick={() => setTowerMenu(towerMenu === slot ? null : slot)}
+                info={
+                  tw
+                    ? ERAS[tw.era].towers[tw.type].name
+                    : "Chọn loại tháp để xây"
+                }
+              />
+            ))}
+            {h.slots < TOWER_SLOTS && (
+              <ActBtn
+                icon="➕"
+                title={`Mở ô tháp ${h.slots + 1}`}
+                sub={`${slotCost(h)}`}
+                disabled={h.gold < (slotCost(h) ?? Infinity)}
+                onClick={() => cmd({ kind: "slot" })}
+                info="Dựng thêm giàn để đặt tháp canh"
+              />
+            )}
             <ActBtn
               icon="🌾"
               title={`Ruộng lúa ${h.farm}/${FARM_COST.length}`}
@@ -767,6 +832,17 @@ export default function GTGame({
               info="+30% sát thương, +25% tốc độ trong 8 giây"
             />
             <ActBtn
+              icon={SPECIAL_ICONS[h.era]}
+              title={era.special.name}
+              sub={h.specialCd > 0 ? `${Math.ceil(h.specialCd)}s` : "Sẵn sàng"}
+              hint="W"
+              disabled={h.specialCd > 0}
+              cooldown={h.specialCd > 0 ? h.specialCd / SPECIAL_CD : 0}
+              glow={h.specialCd <= 0}
+              onClick={() => cmd({ kind: "special" })}
+              info={`Tuyệt kỹ thời đại — ${era.special.desc}. Hồi ${SPECIAL_CD} giây`}
+            />
+            <ActBtn
               icon="🏯"
               title={
                 h.era < ERAS.length - 1
@@ -783,6 +859,89 @@ export default function GTGame({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function TowerPicker({
+  hud,
+  slot,
+  onPick,
+  onSell,
+  onClose,
+}: {
+  hud: Hud;
+  slot: number;
+  onPick: (type: number) => void;
+  onSell: () => void;
+  onClose: () => void;
+}) {
+  const cur = hud.towers[slot];
+  const defs = ERAS[hud.era].towers;
+  return (
+    <div
+      className="absolute inset-x-2 bottom-8 z-10 mx-auto max-w-xl rounded-2xl border border-[#f4b942]/40 bg-[#11132a]/95 p-2 shadow-2xl"
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <div className="mb-1.5 flex items-center justify-between px-1 text-xs font-bold">
+        <span>
+          Tháp {slot + 1}
+          {cur && (
+            <span className="font-normal text-white/60">
+              {" "}
+              · đang có {ERAS[cur.era].towers[cur.type].name}
+            </span>
+          )}
+        </span>
+        <span className="flex gap-1">
+          {cur && (
+            <button
+              type="button"
+              onClick={onSell}
+              className="rounded-lg bg-white/10 px-2 py-1 text-[11px] hover:bg-white/20"
+            >
+              Bán (+{Math.floor(ERAS[cur.era].towers[cur.type].cost / 2)})
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg bg-white/10 px-2 py-1 text-[11px] hover:bg-white/20"
+            aria-label="Đóng"
+          >
+            ✕
+          </button>
+        </span>
+      </div>
+      <div className="grid grid-cols-3 gap-1.5">
+        {defs.map((d, type) => {
+          const cost = towerCost(hud, slot, type);
+          const dps = (d.dmg / d.cd).toFixed(0);
+          return (
+            <button
+              key={type}
+              type="button"
+              disabled={cost === null || hud.gold < cost}
+              onClick={() => onPick(type)}
+              className="flex min-h-[44px] flex-col items-center rounded-xl border border-white/15 bg-white/[0.06] px-1 py-1.5 text-center transition hover:bg-white/10 active:scale-95 disabled:opacity-45"
+            >
+              <span className="text-xl leading-none">
+                {TOWER_ICONS[hud.era][type]}
+              </span>
+              <span className="mt-0.5 line-clamp-1 text-[11px] font-bold">
+                {d.name}
+              </span>
+              <span className="text-[10px] text-white/55">
+                {TOWER_KIND[type]} · {dps}/s · tầm {d.range}
+                {d.splash ? " · nổ lan" : ""}
+              </span>
+              <span className="text-[11px] font-extrabold text-[#ffd166]">
+                {cost === null ? "Đang dùng" : `💰 ${cost}`}
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

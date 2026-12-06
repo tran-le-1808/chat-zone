@@ -38,11 +38,12 @@ import ChatSearchPanel from "./ChatSearchPanel";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { toast } from "sonner";
 import UserAvatar from "@/components/ui/UserAvatar";
-import DongSonDrum from "@/components/ui/DongSonDrum";
 import { clockVi, dayLabelVi } from "@/lib/timeVi";
 import {
+  ArrowDown,
   ArrowLeft,
   Bot,
+  ImageIcon,
   CircleAlert,
   CornerUpLeft,
   MoreHorizontal,
@@ -52,6 +53,7 @@ import {
   FileText,
   Info,
   Loader2,
+  MessagesSquare,
   Paperclip,
   SendHorizontal,
   Video,
@@ -681,6 +683,8 @@ export default function ChatArea({
   const hasConversation = isAI
     ? !!selectedAiConversation
     : !!selectedConversation;
+  /** Chưa chọn cuộc trò chuyện nào (không phải chế độ AI) */
+  const idle = !isAI && !hasConversation;
   const removeAt = <T,>(list: T[], index: number) =>
     list.filter((_, i) => i !== index);
 
@@ -693,23 +697,28 @@ export default function ChatArea({
         : "Ngoại tuyến";
 
   return (
-    <div className="flex h-full w-full min-w-0 flex-col bg-[#0f1126]/70">
+    <div className="flex h-full w-full min-w-0 flex-col bg-chat-bg">
       {/* THANH TIÊU ĐỀ */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-[#11132a]/80 px-2 py-2.5 backdrop-blur-md sm:px-5 sm:py-3">
+      <div
+        className={`flex shrink-0 items-center justify-between gap-2 border-b border-line/70 bg-surface/80 px-2 py-2 backdrop-blur-xl sm:px-4 ${idle ? "md:hidden" : ""}`}
+      >
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {onBack && (
             <button
               type="button"
               onClick={onBack}
               aria-label="Quay lại danh sách"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-300 transition hover:bg-white/10 hover:text-white md:hidden"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg md:hidden"
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
           )}
+          {/* Chưa chọn hội thoại: không hiện avatar "?" / tiêu đề giả */}
+          {!idle && (
+          <>
           {isAI ? (
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-[#0f766e] to-[#2dd4bf] shadow-[0_0_16px_rgba(45,212,191,0.4)]">
-              <Bot className="h-6 w-6" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#0d9488] to-[#0e7490] text-white shadow-[0_6px_14px_-6px_rgb(13_148_136/0.6)]">
+              <Bot className="h-5 w-5" aria-hidden />
             </div>
           ) : (
             <UserAvatar
@@ -719,32 +728,34 @@ export default function ChatArea({
                   ? selectedConversation.groupAvatar
                   : chatPartner?.avatar
               }
-              size={44}
+              size={40}
               online={selectedConversation?.isGroup ? undefined : partnerOnline}
-              ringClassName="border-[#11132a]"
+              ringClassName="border-surface"
             />
           )}
           <div className="min-w-0">
-            <h2 className="truncate font-bold leading-tight sm:text-lg">
+            <h2 className="truncate font-semibold leading-tight">
               {isAI
                 ? selectedAiConversation?.title || "Gemini AI"
                 : chatTitle || "Cuộc trò chuyện"}
             </h2>
             <p
-              className={`flex items-center gap-1.5 truncate text-xs sm:text-sm ${
+              className={`flex items-center gap-1.5 truncate text-xs ${
                 isAI
-                  ? "text-teal-300"
+                  ? "text-ai"
                   : partnerOnline && !selectedConversation?.isGroup
-                    ? "text-emerald-400"
-                    : "text-slate-400"
+                    ? "text-success"
+                    : "text-fg-subtle"
               }`}
             >
               {(isAI || (partnerOnline && !selectedConversation?.isGroup)) && (
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
+                <span className="h-1.5 w-1.5 rounded-full bg-current" />
               )}
               {statusText}
             </p>
           </div>
+          </>
+          )}
         </div>
 
         {!isAI && hasConversation && (
@@ -753,7 +764,7 @@ export default function ChatArea({
             onClick={() => setSearchOpen((v) => !v)}
             aria-label="Tìm tin nhắn"
             title="Tìm tin nhắn"
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition hover:bg-white/10 hover:text-[#ffd166] ${searchOpen ? "text-[#ffd166]" : "text-slate-300"}`}
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-surface-2 hover:text-fg ${searchOpen ? "bg-primary-soft text-accent" : "text-fg-muted"}`}
           >
             <Search className="h-5 w-5" />
           </button>
@@ -764,7 +775,7 @@ export default function ChatArea({
             type="button"
             onClick={onOpenInfo}
             aria-label="Thông tin cuộc trò chuyện"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-300 transition hover:bg-white/10 hover:text-[#ffd166] xl:hidden"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg xl:hidden"
           >
             <Info className="h-5 w-5" />
           </button>
@@ -789,7 +800,7 @@ export default function ChatArea({
         className="flex-1 overflow-y-auto px-3 py-4 sm:px-6"
       >
         {loadingMoreMessages && (
-          <div className="flex items-center justify-center gap-2 py-2 text-sm text-slate-400">
+          <div className="flex items-center justify-center gap-2 py-2 text-sm text-fg-subtle">
             <Loader2 className="h-4 w-4 animate-spin" />
             Đang tải tin nhắn cũ…
           </div>
@@ -797,15 +808,21 @@ export default function ChatArea({
 
         {messages.length === 0 && !streamingMessage && (
           <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-            <DongSonDrum className="h-32 w-32 text-[#f4b942]/30" />
-            <p className="text-lg font-bold text-white/90">
+            <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-soft text-accent shadow-soft ring-8 ring-primary-soft/40">
+              {isAI ? (
+                <Bot className="h-7 w-7" aria-hidden />
+              ) : (
+                <MessagesSquare className="h-7 w-7" aria-hidden />
+              )}
+            </span>
+            <p className="text-lg font-semibold text-fg">
               {isAI
                 ? "Gemini AI sẵn sàng trò chuyện"
                 : hasConversation
                   ? "Chưa có tin nhắn nào"
                   : "Chọn một cuộc trò chuyện"}
             </p>
-            <p className="max-w-xs text-sm text-slate-400">
+            <p className="max-w-xs text-sm text-fg-subtle">
               {isAI
                 ? "Hỏi bất cứ điều gì: học tập, công việc hay một câu đố vui."
                 : hasConversation
@@ -837,25 +854,25 @@ export default function ChatArea({
             return (
               <div key={(message as Message).clientId ?? message._id}>
                 {newDay && (
-                  <div className="my-4 flex items-center gap-3 text-[11px] font-semibold text-slate-500">
-                    <span className="h-px flex-1 bg-white/10" />
-                    <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1">
+                  <div className="my-5 flex items-center gap-3 text-xs font-medium text-fg-subtle">
+                    <span className="h-px flex-1 bg-line" />
+                    <span className="rounded-full border border-line/70 bg-surface px-3 py-1 shadow-soft">
                       {dayLabelVi(message.createdAt)}
                     </span>
-                    <span className="h-px flex-1 bg-white/10" />
+                    <span className="h-px flex-1 bg-line" />
                   </div>
                 )}
 
                 <div
                   data-mid={message._id}
-                  className={`group flex items-end gap-2 rounded-xl transition-shadow duration-500 ${isMe ? "justify-end" : "justify-start"} ${firstOfGroup ? "mt-3" : ""} ${flashId === message._id ? "bg-[#f4b942]/15 ring-2 ring-[#f4b942]/60" : ""}`}
+                  className={`group flex items-end gap-2 rounded-xl transition-shadow duration-500 ${index === messages.length - 1 ? "animate-fade-up" : ""} ${isMe ? "justify-end" : "justify-start"} ${firstOfGroup ? "mt-3" : ""} ${flashId === message._id ? "bg-primary-soft ring-2 ring-primary/40" : ""}`}
                 >
                   {/* Avatar người gửi (tin cuối của cụm) */}
                   {!isMe && (
                     <div className="w-8 shrink-0">
                       {lastOfGroup &&
                         (isAI ? (
-                          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-linear-to-br from-[#0f766e] to-[#2dd4bf]">
+                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-ai-solid text-white">
                             <Bot className="h-4 w-4" />
                           </div>
                         ) : (
@@ -876,7 +893,7 @@ export default function ChatArea({
                     className={`flex max-w-[80%] flex-col sm:max-w-[70%] ${isMe ? "items-end" : "items-start"}`}
                   >
                     {showSender && senderName && (
-                      <span className="mb-1 ml-3 text-xs font-semibold text-[#ffd166]">
+                      <span className="mb-1 ml-3 text-xs font-medium text-fg-muted">
                         {senderName}
                       </span>
                     )}
@@ -919,25 +936,25 @@ export default function ChatArea({
                           !a.type.startsWith("video"),
                       );
                       const hasMedia = media.length > 0;
-                      const bubbleClass = `rounded-2xl px-3.5 py-2 shadow-sm ${
+                      const bubbleClass = `rounded-[20px] px-3.5 py-2 ${
                         isMe
-                          ? `bg-linear-to-br from-[#c81d25] to-[#e8772e] text-white ${lastOfGroup ? "rounded-br-md" : ""}`
+                          ? `bg-brand text-on-primary shadow-brand ${lastOfGroup ? "rounded-br-md" : ""}`
                           : isAI
-                            ? `border border-teal-400/20 bg-[#13283a] text-teal-50 ${lastOfGroup ? "rounded-bl-md" : ""}`
-                            : `border border-white/5 bg-[#1c1f3a] text-slate-100 ${lastOfGroup ? "rounded-bl-md" : ""}`
+                            ? `bg-ai-soft text-fg ring-1 ring-ai/15 ${lastOfGroup ? "rounded-bl-md" : ""}`
+                            : `bg-surface text-fg shadow-soft ring-1 ring-line/60 ${lastOfGroup ? "rounded-bl-md" : ""}`
                       }`;
                       return (
                         <div
                           className={`flex items-end gap-1.5 ${isMe ? "" : "flex-row-reverse"}`}
                         >
                           {canAct && !recalled && (
-                            <div className="mb-1 hidden shrink-0 items-center gap-0.5 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100 sm:flex">
+                            <div className="mb-1 hidden shrink-0 items-center gap-0.5 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100 sm:flex [@media(hover:none)]:opacity-100">
                               <button
                                 type="button"
                                 aria-label="Trả lời"
                                 title="Trả lời"
                                 onClick={() => startReply(m)}
-                                className="rounded-full p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"
+                                className="rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-surface-2 hover:text-fg"
                               >
                                 <CornerUpLeft className="h-4 w-4" />
                               </button>
@@ -955,7 +972,7 @@ export default function ChatArea({
                                     false,
                                   );
                                 }}
-                                className="rounded-full p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"
+                                className="rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-surface-2 hover:text-fg"
                               >
                                 <MoreHorizontal className="h-4 w-4" />
                               </button>
@@ -996,7 +1013,7 @@ export default function ChatArea({
                             }}
                             className={`text-[15px] leading-relaxed select-text ${
                               recalled
-                                ? "rounded-2xl border border-dashed border-white/15 bg-transparent px-3.5 py-2 italic text-slate-400"
+                                ? "rounded-[20px] border border-dashed border-line bg-transparent px-3.5 py-2 italic text-fg-subtle"
                                 : hasMedia
                                   ? `flex flex-col gap-1 ${isMe ? "items-end" : "items-start"}`
                                   : bubbleClass
@@ -1034,9 +1051,9 @@ export default function ChatArea({
                                           }
                                           className={`mb-1.5 block w-full max-w-full rounded-lg border-l-[3px] px-2.5 py-1 text-left text-[13px] ${
                                             isMe
-                                              ? "border-white/70 bg-black/20"
-                                              : "border-[#f4b942] bg-black/20"
-                                          } ${preview.unavailable ? "cursor-default italic opacity-80" : "hover:bg-black/30"}`}
+                                              ? "border-white/70 bg-white/15"
+                                              : "border-primary bg-black/5 dark:bg-white/5"
+                                          } ${preview.unavailable ? "cursor-default italic opacity-80" : "hover:bg-black/10"}`}
                                         >
                                           <span className="block text-[11px] font-semibold opacity-80">
                                             {preview.unavailable
@@ -1053,13 +1070,25 @@ export default function ChatArea({
                                               : preview.text ||
                                                 (preview.attachments[0]?.type.startsWith(
                                                   "image",
-                                                )
-                                                  ? "🖼 Hình ảnh"
-                                                  : preview.attachments.length
-                                                    ? "📎 " +
-                                                      preview.attachments[0]
-                                                        .name
-                                                    : "")}
+                                                ) ? (
+                                                  <>
+                                                    <ImageIcon
+                                                      aria-hidden
+                                                      className="mr-1 inline h-3.5 w-3.5 align-[-2px]"
+                                                    />
+                                                    Hình ảnh
+                                                  </>
+                                                ) : preview.attachments.length ? (
+                                                  <>
+                                                    <Paperclip
+                                                      aria-hidden
+                                                      className="mr-1 inline h-3.5 w-3.5 align-[-2px]"
+                                                    />
+                                                    {preview.attachments[0].name}
+                                                  </>
+                                                ) : (
+                                                  ""
+                                                ))}
                                           </span>
                                         </button>
                                       )}
@@ -1078,9 +1107,9 @@ export default function ChatArea({
                                               href={mediaUrl(att.url)}
                                               target="_blank"
                                               rel="noreferrer"
-                                              className="flex max-w-full items-center gap-2 rounded-xl bg-black/20 px-3 py-2 text-sm transition hover:bg-black/30"
+                                              className="flex max-w-full items-center gap-2 rounded-xl bg-black/10 px-3 py-2 text-sm transition hover:bg-black/15"
                                             >
-                                              <FileText className="h-5 w-5 shrink-0 text-[#ffd166]" />
+                                              <FileText className="h-5 w-5 shrink-0 opacity-80" aria-hidden />
                                               <span className="truncate">
                                                 {att.name}
                                               </span>
@@ -1100,7 +1129,7 @@ export default function ChatArea({
                                   ) : null;
                                 })()}
                                 {m.editedAt && (
-                                  <span className="mt-0.5 block text-right text-[10px] opacity-70">
+                                  <span className="mt-0.5 block text-right text-[11px] opacity-80">
                                     Đã chỉnh sửa
                                   </span>
                                 )}
@@ -1112,7 +1141,7 @@ export default function ChatArea({
                             (message as Message).clientStatus === "sending" && (
                               <Loader2
                                 aria-label="Đang gửi"
-                                className="mb-1 h-3.5 w-3.5 shrink-0 animate-spin text-slate-400"
+                                className="mb-1 h-3.5 w-3.5 shrink-0 animate-spin text-fg-subtle"
                               />
                             )}
                           {isMe &&
@@ -1122,7 +1151,7 @@ export default function ChatArea({
                                 onClick={() => handleRetry(message._id)}
                                 title="Gửi không thành công — bấm để gửi lại"
                                 aria-label="Gửi lỗi, bấm để gửi lại"
-                                className="mb-0.5 shrink-0 rounded-full p-0.5 text-rose-400 transition hover:bg-rose-500/15 hover:text-rose-300"
+                                className="mb-0.5 shrink-0 rounded-full p-0.5 text-danger transition hover:bg-danger-soft"
                               >
                                 <CircleAlert className="h-4 w-4" />
                               </button>
@@ -1131,7 +1160,7 @@ export default function ChatArea({
                       );
                     })()}
                     {lastOfGroup && (
-                      <span className="mt-1 px-1 text-[10px] text-slate-500">
+                      <span className="mt-1 px-1 text-[11px] text-fg-subtle">
                         {clockVi(message.createdAt)}
                       </span>
                     )}
@@ -1144,21 +1173,26 @@ export default function ChatArea({
           {/* AI ĐANG TRẢ LỜI */}
           {isAI && streamingConversationId === activeConversationId && (
             <div className="mt-3 flex items-end gap-2">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-[#0f766e] to-[#2dd4bf]">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ai-solid text-white">
                 <Bot className="h-4 w-4" />
               </div>
-              <div className="max-w-[80%] rounded-2xl rounded-bl-md border border-teal-400/20 bg-[#13283a] px-3.5 py-2 text-[15px] text-teal-50 sm:max-w-[70%]">
+              <div className="max-w-[80%] rounded-[20px] rounded-bl-md bg-ai-soft px-3.5 py-2 text-[15px] text-fg ring-1 ring-ai/15 sm:max-w-[70%]">
                 {streamingMessage ? (
                   <p className="whitespace-pre-wrap break-words">
                     {streamingMessage}
-                    <span className="ml-1 inline-block h-4 w-1.5 animate-pulse bg-teal-300 align-middle" />
+                    <span className="ml-1 inline-block h-4 w-1.5 animate-pulse bg-ai align-middle" />
                   </p>
                 ) : (
-                  <span className="flex gap-1 py-1.5">
+                  <span
+                    role="status"
+                    aria-label="Gemini đang trả lời"
+                    className="flex gap-1 py-1.5"
+                  >
                     {[0, 150, 300].map((d) => (
                       <span
+                        aria-hidden
                         key={d}
-                        className="h-2 w-2 animate-bounce rounded-full bg-teal-300"
+                        className="h-2 w-2 animate-bounce rounded-full bg-ai"
                         style={{ animationDelay: `${d}ms` }}
                       />
                     ))}
@@ -1176,22 +1210,23 @@ export default function ChatArea({
         <button
           type="button"
           onClick={backToLatest}
-          className="mx-auto -mt-1 mb-1 shrink-0 rounded-full border border-[#f4b942]/40 bg-[#11132a] px-4 py-1.5 text-xs font-semibold text-[#ffd166] shadow-lg hover:bg-[#1a1d3d]"
+          className="mx-auto -mt-1 mb-1 flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-xs font-semibold text-accent shadow-pop transition duration-200 hover:bg-surface-2 active:scale-95"
         >
-          Về tin mới nhất ↓
+          Về tin mới nhất
+          <ArrowDown aria-hidden className="h-3.5 w-3.5" />
         </button>
       )}
 
       {/* ĐANG TRẢ LỜI / ĐANG CHỈNH SỬA */}
       {!isAI && (replyingTo || editing) && (
-        <div className="flex shrink-0 items-center gap-2 border-t border-white/10 bg-[#11132a]/90 px-3 py-2 text-sm">
+        <div className="mx-2.5 mt-1 flex shrink-0 animate-fade-up items-center gap-2 rounded-2xl border border-line/70 bg-surface px-3 py-2 text-sm shadow-soft sm:mx-4">
           {editing ? (
-            <Pencil className="h-4 w-4 shrink-0 text-[#ffd166]" />
+            <Pencil className="h-4 w-4 shrink-0 text-accent" aria-hidden />
           ) : (
-            <CornerUpLeft className="h-4 w-4 shrink-0 text-[#ffd166]" />
+            <CornerUpLeft className="h-4 w-4 shrink-0 text-accent" aria-hidden />
           )}
-          <div className="min-w-0 flex-1 border-l-2 border-[#f4b942] pl-2">
-            <p className="text-xs font-semibold text-[#ffd166]">
+          <div className="min-w-0 flex-1 border-l-2 border-primary pl-2">
+            <p className="text-xs font-semibold text-accent">
               {editing
                 ? "Đang chỉnh sửa tin nhắn"
                 : `Đang trả lời ${
@@ -1201,11 +1236,19 @@ export default function ChatArea({
                   }`}
             </p>
             {replyingTo && (
-              <p className="truncate text-slate-300">
+              <p className="truncate text-fg-muted">
                 {replyingTo.text ||
-                  (replyingTo.attachments?.[0]
-                    ? "📎 " + replyingTo.attachments[0].name
-                    : "")}
+                  (replyingTo.attachments?.[0] ? (
+                    <>
+                      <Paperclip
+                        aria-hidden
+                        className="mr-1 inline h-3.5 w-3.5 align-[-2px]"
+                      />
+                      {replyingTo.attachments[0].name}
+                    </>
+                  ) : (
+                    ""
+                  ))}
               </p>
             )}
           </div>
@@ -1213,7 +1256,7 @@ export default function ChatArea({
             type="button"
             aria-label="Huỷ"
             onClick={() => (editing ? cancelEdit() : setReplyingTo(null))}
-            className="rounded-full p-1.5 text-slate-300 hover:bg-white/10"
+            className="rounded-full p-1.5 text-fg-muted hover:bg-surface-2"
           >
             <X className="h-4 w-4" />
           </button>
@@ -1222,12 +1265,12 @@ export default function ChatArea({
 
       {/* TỆP ĐÍNH KÈM CHỜ GỬI */}
       {(!!images.length || !!videos.length || !!files.length) && (
-        <div className="shrink-0 overflow-x-auto border-t border-white/10 px-3 py-2.5">
+        <div className="mx-2.5 mt-1 shrink-0 animate-fade-up overflow-x-auto rounded-2xl border border-line/70 bg-surface px-3 py-2.5 shadow-soft sm:mx-4">
           <div className="flex w-max gap-2">
             {images.map((image, index) => (
               <div
                 key={`i${index}`}
-                className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl ring-1 ring-white/10"
+                className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl ring-1 ring-line"
               >
                 <Image
                   width={80}
@@ -1241,7 +1284,7 @@ export default function ChatArea({
                   type="button"
                   aria-label={`Bỏ ${image.name}`}
                   onClick={() => setImages((prev) => removeAt(prev, index))}
-                  className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 hover:bg-[#c81d25]"
+                  className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white hover:bg-danger-solid"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -1250,15 +1293,15 @@ export default function ChatArea({
             {videos.map((video, index) => (
               <div
                 key={`v${index}`}
-                className="flex h-20 max-w-[200px] items-center gap-2 rounded-xl bg-white/[0.05] px-3 text-sm ring-1 ring-white/10"
+                className="flex h-20 max-w-[200px] items-center gap-2 rounded-xl bg-surface-2 px-3 text-sm ring-1 ring-line"
               >
-                <Video className="h-5 w-5 shrink-0 text-[#ffd166]" />
+                <Video className="h-5 w-5 shrink-0 text-accent" aria-hidden />
                 <span className="truncate">{video.name}</span>
                 <button
                   type="button"
                   aria-label={`Bỏ ${video.name}`}
                   onClick={() => setVideos((prev) => removeAt(prev, index))}
-                  className="shrink-0 rounded-full p-1 hover:bg-white/10"
+                  className="shrink-0 rounded-full p-1 hover:bg-surface-3"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -1267,15 +1310,15 @@ export default function ChatArea({
             {files.map((file, index) => (
               <div
                 key={`f${index}`}
-                className="flex h-20 max-w-[200px] items-center gap-2 rounded-xl bg-white/[0.05] px-3 text-sm ring-1 ring-white/10"
+                className="flex h-20 max-w-[200px] items-center gap-2 rounded-xl bg-surface-2 px-3 text-sm ring-1 ring-line"
               >
-                <FileText className="h-5 w-5 shrink-0 text-[#ffd166]" />
+                <FileText className="h-5 w-5 shrink-0 text-accent" aria-hidden />
                 <span className="truncate">{file.name}</span>
                 <button
                   type="button"
                   aria-label={`Bỏ ${file.name}`}
                   onClick={() => setFiles((prev) => removeAt(prev, index))}
-                  className="shrink-0 rounded-full p-1 hover:bg-white/10"
+                  className="shrink-0 rounded-full p-1 hover:bg-surface-3"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -1285,19 +1328,21 @@ export default function ChatArea({
         </div>
       )}
 
-      {/* Ô NHẬP TIN NHẮN */}
-      <div className="shrink-0 border-t border-white/10 bg-[#11132a]/80 p-2.5 pb-[max(10px,env(safe-area-inset-bottom))] backdrop-blur-md sm:p-4">
-        <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-1.5 transition focus-within:border-[#f4b942]/50 focus-within:shadow-[0_0_0_3px_rgba(244,185,66,0.1)]">
+      {/* Ô NHẬP TIN NHẮN (ẩn khi chưa chọn hội thoại) */}
+      <div className={`${idle ? "hidden" : ""} shrink-0 px-2.5 pb-[max(10px,env(safe-area-inset-bottom))] pt-1.5 sm:px-4 sm:pb-4`}>
+        <div className="flex items-center gap-2 rounded-2xl border border-line/70 bg-surface p-1.5 shadow-soft transition duration-200 focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-primary/10">
           {!isAI && (
             <label
-              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-slate-300 transition hover:bg-white/10 hover:text-[#ffd166]"
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-fg-muted transition duration-200 hover:bg-surface-2 hover:text-fg active:scale-95 has-focus-visible:outline-2 has-focus-visible:outline-ring"
               title="Đính kèm ảnh, video hoặc tệp"
             >
-              <Paperclip className="h-5 w-5" />
+              <Paperclip aria-hidden className="h-5 w-5" />
+              {/* sr-only thay cho hidden: vẫn Tab tới được bằng bàn phím */}
               <input
                 type="file"
                 multiple
-                hidden
+                aria-label="Đính kèm ảnh, video hoặc tệp"
+                className="sr-only"
                 onChange={handleSelectFiles}
                 accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip"
               />
@@ -1342,10 +1387,11 @@ export default function ChatArea({
                 handleSend();
               }
             }}
+            aria-label={isAI ? "Câu hỏi cho Gemini AI" : "Nội dung tin nhắn"}
             placeholder={
               isAI ? "Hỏi Gemini AI bất cứ điều gì…" : "Nhập tin nhắn…"
             }
-            className="min-w-0 flex-1 bg-transparent px-2 py-2 text-[15px] text-white outline-none placeholder:text-slate-500 disabled:opacity-50"
+            className="min-w-0 flex-1 bg-transparent px-2 py-2 text-[15px] text-fg outline-none placeholder:text-fg-subtle disabled:opacity-50"
           />
 
           <button
@@ -1353,7 +1399,7 @@ export default function ChatArea({
             disabled={activeSending || !hasConversation}
             onClick={handleSend}
             aria-label="Gửi tin nhắn"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-[#c81d25] to-[#e8772e] text-white shadow-[0_3px_0_#7f1118] transition hover:brightness-110 active:translate-y-[2px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand text-on-primary shadow-brand transition duration-200 hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:bg-none disabled:bg-surface-3 disabled:text-fg-subtle disabled:shadow-none disabled:hover:brightness-100 disabled:active:scale-100"
           >
             {activeSending ? (
               <Loader2 className="h-5 w-5 animate-spin" />

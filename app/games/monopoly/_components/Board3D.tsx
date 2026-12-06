@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useIsCompact } from "./ui/useScreen";
 import * as THREE from "three";
 import Pawn3D, { PawnState, PawnType } from "./Pawn3D";
@@ -28,9 +28,14 @@ import {
 } from "./board/MonopolyEffects";
 import CityCenter from "./board/CityCenter";
 import CameraRig from "./board/CameraRig";
+import { FrameDriver, frameBudget } from "./board/anim/frameBudget";
 import DustPool, { emitDust } from "./board/anim/DustPool";
 import { tileFx } from "./board/anim/tileFx";
-import { playFlight, playFlightLand, playStepLand } from "./board/anim/stepSound";
+import {
+  playFlight,
+  playFlightLand,
+  playStepLand,
+} from "./board/anim/stepSound";
 import { clearMoveHint, getMoveHint } from "./board/anim/moveBus";
 import { moveFxEnabled, prefersReducedMotion } from "./board/anim/animSettings";
 import {
@@ -43,7 +48,11 @@ import {
 } from "./board/anim/stepTimeline";
 import { GoIcon3D, StationIcon3D } from "./board/SpecialIcons";
 import { BOARD_COLORS } from "./board/theme";
-import { BOARD_CAMERA, groundAxes, type BoardFitMode } from "./board/cameraConfig";
+import {
+  BOARD_CAMERA,
+  groundAxes,
+  type BoardFitMode,
+} from "./board/cameraConfig";
 
 export interface Player3D {
   id: number;
@@ -270,7 +279,12 @@ function SmoothPawn({
     const g = groupRef.current;
     if (!g) return;
     const s = S.current;
-    const { tileId: tile, state: st, slot: sl, getTilePos: tilePosOf } = latest.current;
+    const {
+      tileId: tile,
+      state: st,
+      slot: sl,
+      getTilePos: tilePosOf,
+    } = latest.current;
     const dt = Math.min(delta, 0.05);
     const now = clock.elapsedTime;
     const flying = st === "flying";
@@ -279,7 +293,11 @@ function SmoothPawn({
     const reduced = prefersReducedMotion();
 
     /** Vị trí đứng (thế giới) trên ô `id` với khe `slot` */
-    const standAt = (id: number, slotXY: [number, number], out: THREE.Vector3) => {
+    const standAt = (
+      id: number,
+      slotXY: [number, number],
+      out: THREE.Vector3,
+    ) => {
       const p = tilePosOf(id);
       return standOffset(slotXY, s.off).add(out.set(p[0], p[1], p[2]));
     };
@@ -308,7 +326,8 @@ function SmoothPawn({
       s.lastStartT = -1;
       s.kObs = 1;
     }
-    if (!s.hop && s.queue.length) startHop("step", s.queue.shift() as number, false);
+    if (!s.hop && s.queue.length)
+      startHop("step", s.queue.shift() as number, false);
     if (!stepping && !s.hop && !s.queue.length) {
       s.runActive = false;
       clearMoveHint(playerId);
@@ -332,7 +351,8 @@ function SmoothPawn({
       } else {
         const idx = s.idx++;
         const [jt, jh] = jitter(playerId, s.run, idx);
-        const own = T_STEP * (idx === 0 ? 1.15 : 1) * (last ? 1.25 : 1) * (1 + 0.04 * jt);
+        const own =
+          T_STEP * (idx === 0 ? 1.15 : 1) * (last ? 1.25 : 1) * (1 + 0.04 * jt);
         const hint = getMoveHint(playerId)?.[idx];
         if (hint === undefined && s.lastStartT >= 0) {
           // Máy khách: bám nhịp thực tế của chủ phòng (có thể nén do giới hạn 3.2 s)
@@ -349,7 +369,18 @@ function SmoothPawn({
         }
       }
       const to = new THREE.Vector3();
-      s.hop = { kind, tile: id, from, to, t: 0, dur, H, idx: s.idx - 1, last, fired: false };
+      s.hop = {
+        kind,
+        tile: id,
+        from,
+        to,
+        t: 0,
+        dur,
+        H,
+        idx: s.idx - 1,
+        last,
+        fired: false,
+      };
       refreshTarget(s.hop);
       const dx = to.x - from.x;
       const dz = to.z - from.z;
@@ -428,7 +459,8 @@ function SmoothPawn({
         emitDust(h.to.x, h.to.y, h.to.z, PAWN_SCALE * 0.5, strong ? 5 : 4);
         s.ringT = 0;
       }
-      if (h.kind === "step") playStepLand({ last: h.last, playerId, step: h.idx });
+      if (h.kind === "step")
+        playStepLand({ last: h.last, playerId, step: h.idx });
     }
 
     // Lò xo sau chạm đất (chồng lên chuẩn bị của bước kế)
@@ -437,7 +469,7 @@ function SmoothPawn({
     g.position.set(s.pos.x, s.pos.y + lift, s.pos.z);
 
     // Chuyển đổi nhân vật <-> máy bay (thu nhỏ / phóng to mượt)
-    const wantPlane = flying || (hop?.kind === "flight");
+    const wantPlane = flying || hop?.kind === "flight";
     s.planeMix += ((wantPlane ? 1 : 0) - s.planeMix) * Math.min(1, dt * 9);
     const mix = s.planeMix;
 
@@ -472,10 +504,13 @@ function SmoothPawn({
 
     // Bóng tiếp xúc: nằm trên mặt ô, nhỏ lại 25% & mờ đi 40% khi lên cao
     if (shadowRef.current) {
-      const h = hop ? Math.min(1, lift / Math.max(0.01, hop.kind === "step" ? hop.H : 1.5)) : 0;
+      const h = hop
+        ? Math.min(1, lift / Math.max(0.01, hop.kind === "step" ? hop.H : 1.5))
+        : 0;
       shadowRef.current.position.y = 0.03 - lift;
       shadowRef.current.scale.setScalar(1 - 0.25 * h);
-      (shadowRef.current.material as THREE.MeshBasicMaterial).opacity = 0.5 * (1 - 0.4 * h);
+      (shadowRef.current.material as THREE.MeshBasicMaterial).opacity =
+        0.5 * (1 - 0.4 * h);
     }
 
     // Đĩa màu người chơi nằm trên ô (như bóng máy bay khi bay)
@@ -635,11 +670,7 @@ function ToyPlane({ color }: { color: string }) {
       {/* Kính buồng lái */}
       <mesh position={[0, 0.2, 0.42]} scale={[0.75, 0.6, 1]}>
         <sphereGeometry args={[0.24, 16, 12]} />
-        <meshStandardMaterial
-          color="#7dd3fc"
-          roughness={0.1}
-          metalness={0.2}
-        />
+        <meshStandardMaterial color="#7dd3fc" roughness={0.1} metalness={0.2} />
       </mesh>
       {/* Cánh chính */}
       <mesh position={[0, -0.04, 0.05]} castShadow>
@@ -900,6 +931,174 @@ function GoldTrim({
   );
 }
 
+/**
+ * Một ô trên bàn cờ 3D (khối ô, biểu tượng, nhà, cờ, hiệu ứng).
+ * Bọc memo: chỉ dựng lại khi CHÍNH ô này đổi (mua đất, xây nhà, lễ hội…),
+ * không dựng lại cả 32 ô mỗi lần quân cờ bước / tiền thay đổi -> hết khựng khi đi.
+ */
+/** Quân cờ chỉ dựng lại khi ô / trạng thái / khe đứng thật sự đổi (khe là mảng mới mỗi lần tính) */
+const SmoothPawnMemo = memo(
+  SmoothPawn,
+  (a, b) =>
+    a.playerId === b.playerId &&
+    a.tileId === b.tileId &&
+    a.getTilePos === b.getTilePos &&
+    a.type === b.type &&
+    a.state === b.state &&
+    a.color === b.color &&
+    a.slot[0] === b.slot[0] &&
+    a.slot[1] === b.slot[1],
+);
+
+const BoardTile = memo(function BoardTile({
+  tile,
+  isMono,
+  isTravelSelecting,
+  onTileInfo,
+  onTileSelect,
+}: {
+  tile: Tile3DData;
+  isMono: boolean;
+  isTravelSelecting: boolean;
+  onTileInfo?: (tileId: number) => void;
+  onTileSelect?: (tileId: number) => void;
+}) {
+  const registerFx = useCallback(
+    (g: THREE.Group | null) => tileFx.register(tile.id, g, tile.position[1]),
+    [tile.id, tile.position],
+  );
+  const handleClick = useCallback(
+    (e: ThreeEvent<MouseEvent>) => {
+      // Bỏ qua khi người chơi đang kéo / pinch camera
+      if (e.delta > 6 || isTravelSelecting) return;
+      e.stopPropagation();
+      onTileInfo?.(tile.id);
+    },
+    [isTravelSelecting, onTileInfo, tile.id],
+  );
+  const handleSelect = useCallback(
+    () => onTileSelect?.(tile.id),
+    [onTileSelect, tile.id],
+  );
+
+  let houseType: HouseType | null = null;
+  const isOnlyLandOwned =
+    tile.ownerId !== undefined &&
+    tile.houses === 0 &&
+    !tile.hasVilla &&
+    tile.type === "PROPERTY";
+
+  if (tile.hasVilla) houseType = "villa";
+  else if (tile.houses === 1) houseType = "1_floor";
+  else if (tile.houses === 2) houseType = "2_floors";
+  else if (tile.houses === 3) houseType = "3_floors";
+
+  const layout = getTileLayout(tile);
+  const band: [number, number, number] = [
+    layout.band[0],
+    BAND_TOP,
+    layout.band[1],
+  ];
+  const anchor = getBuildingAnchor(tile);
+  // Biểu tượng ô đặc biệt (không phải góc): đặt lệch xuống dưới nhãn
+  const iconPos: [number, number, number] = [
+    layout.body[0],
+    TILE_TOP,
+    layout.body[1] - (Math.floor(tile.id / 8) === 2 ? 0.45 : 0.3),
+  ];
+
+  return (
+    <group
+      key={tile.id}
+      position={tile.position}
+      ref={registerFx}
+      onClick={handleClick}
+    >
+      <Tile3D tile={tile} isMonopoly={isMono} />
+
+      {/* Đủ bộ màu: dải màu phát sáng + huy hiệu x2 */}
+      {isMono && <MonopolyMarker tile={tile} />}
+
+      {/* HIỆU ỨNG TỔ CHỨC LỄ HỘI: Hào quang phát sáng bao quanh ô đất */}
+      {tile.isFestival && <FestivalTileGlow size={tile.size} />}
+
+      {isTravelSelecting && (
+        <TravelSelectableTile tile={tile} onSelect={handleSelect} />
+      )}
+
+      {/* Ô góc */}
+      {tile.type === "GO" && <GoIcon3D />}
+      {tile.type === "JAIL" && <JailIcon />}
+      {tile.type === "FESTIVAL" && <FestivalIcon />}
+      {tile.type === "TRAVEL" && <TravelIcon />}
+
+      {/* Ô đặc biệt trên cạnh */}
+      {tile.type === "CHANCE" && (
+        <group position={iconPos} scale={1.3}>
+          <ChanceIcon />
+        </group>
+      )}
+      {tile.type === "FATE" && (
+        <group position={iconPos} scale={1.3}>
+          <FateIcon />
+        </group>
+      )}
+      {tile.type === "MINIGAME" && (
+        <group position={iconPos} scale={1.3}>
+          <RpsIcon />
+        </group>
+      )}
+      {tile.type === "XOCDIA" && (
+        <group position={iconPos} scale={1.3}>
+          <XocDiaIcon />
+        </group>
+      )}
+      {tile.type === "TAX" && (
+        <group position={iconPos} scale={1.3}>
+          <TaxIcon />
+        </group>
+      )}
+      {tile.type === "STATION" && (
+        <group
+          position={band}
+          rotation={[0, layout.band[0] !== 0 ? Math.PI / 2 : 0, 0]}
+        >
+          <StationIcon3D color={tile.ownerColor} />
+        </group>
+      )}
+
+      {/* Cờ / nhà trên dải màu */}
+      {isOnlyLandOwned && (
+        <Flag3D
+          color={tile.ownerColor || "#ef4444"}
+          position={anchor.position}
+          scale={1.3}
+        />
+      )}
+
+      {houseType && (
+        // Ô cạnh Tây / Đông có dải màu dọc -> xoay dãy nhà theo dải màu
+        <group
+          position={anchor.position}
+          rotation={[0, anchor.alongZ ? Math.PI / 2 : 0, 0]}
+        >
+          <Building3D
+            type={houseType}
+            scale={houseType === "villa" ? 0.55 : 0.62}
+            roofColor={tile.ownerColor}
+            isFestival={tile?.isFestival}
+          />
+        </group>
+      )}
+
+      {/* Hiệu ứng mua đất / xây nhà */}
+      <group position={anchor.position}>
+        <TileEventEffects tile={tile} />
+      </group>
+    </group>
+  );
+});
+
 function Monopoly3DScene({
   players,
   tiles,
@@ -959,6 +1158,15 @@ function Monopoly3DScene({
   // Các nhóm màu mà 1 người sở hữu trọn bộ (tiền thuê x2 — chỉ để hiển thị)
   const monopolyGroups = useMemo(() => getMonopolyGroups(tiles), [tiles]);
 
+  // Có quân đang đi / đáp / bay: vẽ mỗi khung. Còn lại để FrameDriver tiết chế (chống nóng máy).
+  const anyPawnMoving = Object.values(pawnStates).some(
+    (st) => st === "moving" || st === "landing" || st === "flying",
+  );
+  // Dữ liệu ván thay đổi (mua đất, xây nhà, đổi lượt, chọn ô du lịch…): vẽ mượt 3s cho hiệu ứng
+  useEffect(() => {
+    frameBudget.boost(3000);
+  }, [players, tiles, pawnStates, focus, isTravelSelecting]);
+
   return (
     <Canvas
       style={{ width: "100%", height: "100%" }}
@@ -968,15 +1176,18 @@ function Monopoly3DScene({
         near: BOARD_CAMERA.near,
         far: BOARD_CAMERA.far,
       }}
+      // Chỉ vẽ khi được yêu cầu (FrameDriver): đứng yên ~12 khung/giây thay vì 60
+      frameloop="demand"
       // Giới hạn độ phân giải trên màn hình retina để giảm tải GPU
-      dpr={[1, 1.5]}
+      // (điện thoại 1.25x: ít hơn ~30% điểm ảnh so với 1.5x, chữ trên ô vẫn nét)
+      dpr={isCompact ? [1, 1.25] : [1, 1.5]}
+      gl={{ powerPreference: isCompact ? "low-power" : "default" }}
       // Điện thoại: tắt bóng đổ để chơi mượt hơn
       shadows={!isCompact}
       // Không tone-mapping: màu tươi sáng kiểu đồ chơi
       flat
     >
       <color attach="background" args={[BOARD_COLORS.backdrop]} />
-      
       <hemisphereLight args={["#e8f6ff", "#6f9a5a", 0.9]} />
       <ambientLight intensity={0.55} />
       <directionalLight
@@ -993,12 +1204,10 @@ function Monopoly3DScene({
         shadow-camera-far={80}
         shadow-bias={-0.0005}
       />
-
+      <FrameDriver active={anyPawnMoving} />
       <TileFxDriver />
       <DustPool />
       <CameraRig mode={fitMode} focus={focus} />
-
-
       {/* Đế bàn cờ + viền vàng */}
       <mesh position={[0, -0.46, 0]} receiveShadow castShadow>
         <boxGeometry args={[28.6, 0.8, 28.6]} />
@@ -1006,141 +1215,22 @@ function Monopoly3DScene({
       </mesh>
       <GoldTrim half={13.95} y={-0.03} />
       <GoldTrim half={9.3} y={-0.03} t={0.12} />
-
       {/* Thành phố trung tâm */}
       <CityCenter />
-
-      {tiles.map((tile) => {
-        let houseType: HouseType | null = null;
-        const isOnlyLandOwned =
-          tile.ownerId !== undefined &&
-          tile.houses === 0 &&
-          !tile.hasVilla &&
-          tile.type === "PROPERTY";
-
-        if (tile.hasVilla) houseType = "villa";
-        else if (tile.houses === 1) houseType = "1_floor";
-        else if (tile.houses === 2) houseType = "2_floors";
-        else if (tile.houses === 3) houseType = "3_floors";
-
-        const layout = getTileLayout(tile);
-        const band: [number, number, number] = [
-          layout.band[0],
-          BAND_TOP,
-          layout.band[1],
-        ];
-        const anchor = getBuildingAnchor(tile);
-        const isMono =
-          tile.type === "PROPERTY" &&
-          !!tile.groupCode &&
-          monopolyGroups.has(tile.groupCode);
-        // Biểu tượng ô đặc biệt (không phải góc): đặt lệch xuống dưới nhãn
-        const iconPos: [number, number, number] = [
-          layout.body[0],
-          TILE_TOP,
-          layout.body[1] - (Math.floor(tile.id / 8) === 2 ? 0.45 : 0.3),
-        ];
-
-        return (
-          <group
-            key={tile.id}
-            position={tile.position}
-            ref={(g) => tileFx.register(tile.id, g, tile.position[1])}
-            onClick={(e) => {
-              // Bỏ qua khi người chơi đang kéo / pinch camera
-              if (e.delta > 6 || isTravelSelecting) return;
-              e.stopPropagation();
-              onTileInfo?.(tile.id);
-            }}
-          >
-            <Tile3D tile={tile} isMonopoly={isMono} />
-
-            {/* Đủ bộ màu: dải màu phát sáng + huy hiệu x2 */}
-            {isMono && <MonopolyMarker tile={tile} />}
-
-            {/* HIỆU ỨNG TỔ CHỨC LỄ HỘI: Hào quang phát sáng bao quanh ô đất */}
-            {tile.isFestival && <FestivalTileGlow size={tile.size} />}
-
-            {isTravelSelecting && (
-              <TravelSelectableTile
-                tile={tile}
-                onSelect={() => onTileSelect?.(tile.id)}
-              />
-            )}
-
-            {/* Ô góc */}
-            {tile.type === "GO" && <GoIcon3D />}
-            {tile.type === "JAIL" && <JailIcon />}
-            {tile.type === "FESTIVAL" && <FestivalIcon />}
-            {tile.type === "TRAVEL" && <TravelIcon />}
-
-            {/* Ô đặc biệt trên cạnh */}
-            {tile.type === "CHANCE" && (
-              <group position={iconPos} scale={1.3}>
-                <ChanceIcon />
-              </group>
-            )}
-            {tile.type === "FATE" && (
-              <group position={iconPos} scale={1.3}>
-                <FateIcon />
-              </group>
-            )}
-            {tile.type === "MINIGAME" && (
-              <group position={iconPos} scale={1.3}>
-                <RpsIcon />
-              </group>
-            )}
-            {tile.type === "XOCDIA" && (
-              <group position={iconPos} scale={1.3}>
-                <XocDiaIcon />
-              </group>
-            )}
-            {tile.type === "TAX" && (
-              <group position={iconPos} scale={1.3}>
-                <TaxIcon />
-              </group>
-            )}
-            {tile.type === "STATION" && (
-              <group
-                position={band}
-                rotation={[0, layout.band[0] !== 0 ? Math.PI / 2 : 0, 0]}
-              >
-                <StationIcon3D color={tile.ownerColor} />
-              </group>
-            )}
-
-            {/* Cờ / nhà trên dải màu */}
-            {isOnlyLandOwned && (
-              <Flag3D
-                color={tile.ownerColor || "#ef4444"}
-                position={anchor.position}
-                scale={1.3}
-              />
-            )}
-
-            {houseType && (
-              // Ô cạnh Tây / Đông có dải màu dọc -> xoay dãy nhà theo dải màu
-              <group
-                position={anchor.position}
-                rotation={[0, anchor.alongZ ? Math.PI / 2 : 0, 0]}
-              >
-                <Building3D
-                  type={houseType}
-                  scale={houseType === "villa" ? 0.55 : 0.62}
-                  roofColor={tile.ownerColor}
-                  isFestival={tile?.isFestival}
-                />
-              </group>
-            )}
-
-            {/* Hiệu ứng mua đất / xây nhà */}
-            <group position={anchor.position}>
-              <TileEventEffects tile={tile} />
-            </group>
-          </group>
-        );
-      })}
-
+      {tiles.map((tile) => (
+        <BoardTile
+          key={tile.id}
+          tile={tile}
+          isMono={
+            tile.type === "PROPERTY" &&
+            !!tile.groupCode &&
+            monopolyGroups.has(tile.groupCode)
+          }
+          isTravelSelecting={isTravelSelecting}
+          onTileInfo={onTileInfo}
+          onTileSelect={onTileSelect}
+        />
+      ))}
       {/* Hiệu ứng x2 khi người khác đi vào ô thuộc bộ màu đủ */}
       <RentDoubleEffects
         players={players}
@@ -1148,12 +1238,11 @@ function Monopoly3DScene({
         pawnStates={pawnStates}
         monopolyGroups={monopolyGroups}
       />
-
       {/* Quân cờ người chơi */}
       {players
         ?.filter((player) => !player.isBankrupt)
         ?.map((p) => (
-          <SmoothPawn
+          <SmoothPawnMemo
             key={p.id}
             playerId={p.id}
             tileId={p.tileIndex}

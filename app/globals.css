@@ -5,9 +5,154 @@
   --foreground: #171717;
 }
 
+/* ===== Token màu giao diện hiện đại (phần chat / tài khoản / góp ý) =====
+   Sáng mặc định; tối theo cài đặt hệ điều hành; class .theme-dark ép tối (khung trang game). */
+:root {
+  --canvas: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #f1f3f6;
+  --surface-3: #e6e9ef;
+  --line: #e3e6ec;
+  --fg: #0f172a;
+  --fg-muted: #4b5567;
+  --fg-subtle: #5d6879;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --on-primary: #ffffff;
+  --primary-soft: #e8efff;
+  --accent: #1d4ed8;
+  --success: #16a34a;
+  --danger: #b91c1c;
+  --danger-solid: #dc2626;
+  --danger-soft: #fdecec;
+  --ai: #0f766e;
+  --ai-solid: #0d9488;
+  --ai-soft: #e3f6f3;
+  --ring: #2563eb;
+  --bubble-in: #eef0f4;
+  --overlay: rgb(15 23 42 / 0.45);
+  --chat-bg: #f8f9fb;
+  --brand-from: #2563eb;
+  --brand-to: #6d4aff;
+  --glow-1: rgb(37 99 235 / 0.10);
+  --glow-2: rgb(109 74 255 / 0.08);
+  --sh-soft: 0 1px 2px rgb(16 24 40 / 0.04), 0 4px 14px -2px rgb(16 24 40 / 0.06);
+  --sh-pop: 0 2px 6px rgb(16 24 40 / 0.05), 0 20px 48px -12px rgb(16 24 40 / 0.18);
+  --sh-brand: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 6px 16px -6px rgb(59 80 245 / 0.55);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #0b0d12;
+    --surface: #12151c;
+    --surface-2: #1a1e27;
+    --surface-3: #242934;
+    --line: #252a35;
+    --fg: #e8eaf0;
+    --fg-muted: #a5adbd;
+    --fg-subtle: #8b95a7;
+    --primary: #2563eb;
+    --primary-hover: #3b74f0;
+    --on-primary: #ffffff;
+    --primary-soft: rgb(37 99 235 / 0.18);
+    --accent: #7aa7ff;
+    --success: #22c55e;
+    --danger: #f87171;
+    --danger-solid: #dc2626;
+    --danger-soft: rgb(248 113 113 / 0.12);
+    --ai: #2dd4bf;
+    --ai-solid: #0d9488;
+    --ai-soft: rgb(45 212 191 / 0.12);
+    --ring: #7aa7ff;
+    --bubble-in: #1f2430;
+    --overlay: rgb(0 0 0 / 0.6);
+    --chat-bg: #0f1218;
+    --brand-from: #2563eb;
+    --brand-to: #6d4aff;
+    --glow-1: rgb(37 99 235 / 0.16);
+    --glow-2: rgb(109 74 255 / 0.12);
+    --sh-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 18px -4px rgb(0 0 0 / 0.45);
+    --sh-pop: 0 2px 8px rgb(0 0 0 / 0.35), 0 24px 56px -12px rgb(0 0 0 / 0.65);
+    --sh-brand: 0 1px 0 rgb(255 255 255 / 0.14) inset, 0 6px 18px -6px rgb(76 70 255 / 0.6);
+  }
+}
+
+.theme-dark {
+  --canvas: #0b0d12;
+  --surface: #12151c;
+  --surface-2: #1a1e27;
+  --surface-3: #242934;
+  --line: #252a35;
+  --fg: #e8eaf0;
+  --fg-muted: #a5adbd;
+  --fg-subtle: #8b95a7;
+  --primary: #2563eb;
+  --primary-hover: #3b74f0;
+  --on-primary: #ffffff;
+  --primary-soft: rgb(37 99 235 / 0.18);
+  --accent: #7aa7ff;
+  --success: #22c55e;
+  --danger: #f87171;
+  --danger-solid: #dc2626;
+  --danger-soft: rgb(248 113 113 / 0.12);
+  --ai: #2dd4bf;
+  --ai-solid: #0d9488;
+  --ai-soft: rgb(45 212 191 / 0.12);
+  --ring: #7aa7ff;
+  --bubble-in: #1f2430;
+  --overlay: rgb(0 0 0 / 0.6);
+  --chat-bg: #0f1218;
+  --brand-from: #2563eb;
+  --brand-to: #6d4aff;
+  --glow-1: rgb(37 99 235 / 0.16);
+  --glow-2: rgb(109 74 255 / 0.12);
+  --sh-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 18px -4px rgb(0 0 0 / 0.45);
+  --sh-pop: 0 2px 8px rgb(0 0 0 / 0.35), 0 24px 56px -12px rgb(0 0 0 / 0.65);
+  --sh-brand: 0 1px 0 rgb(255 255 255 / 0.14) inset, 0 6px 18px -6px rgb(76 70 255 / 0.6);
+  color-scheme: dark;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-accent: var(--accent);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-soft: var(--danger-soft);
+  --color-ai: var(--ai);
+  --color-ai-solid: var(--ai-solid);
+  --color-ai-soft: var(--ai-soft);
+  --color-ring: var(--ring);
+  --color-bubble-in: var(--bubble-in);
+  --color-overlay: var(--overlay);
+  --color-chat-bg: var(--chat-bg);
+  --shadow-soft: var(--sh-soft);
+  --shadow-pop: var(--sh-pop);
+  --shadow-brand: var(--sh-brand);
+  --animate-fade-up: fade-up 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 
@@ -78,4 +223,54 @@ a,
 
 button:disabled {
   cursor: not-allowed;
+}
+
+/* Vòng focus khi điều hướng bằng bàn phím (không hiện khi bấm chuột).
+   Nằm trong @layer base để ô nhập có outline-none + focus-within ở khung bọc vẫn giữ kiểu riêng. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Thanh cuộn mảnh theo màu giao diện (chỉ vùng dùng giao diện mới) */
+.app-scheme {
+  color-scheme: light dark;
+  scrollbar-color: var(--surface-3) transparent;
+}
+.app-scheme.theme-dark {
+  color-scheme: dark;
+}
+
+/* Người dùng bật "Giảm chuyển động" trong hệ điều hành: tắt hiệu ứng trang trí,
+   giữ vòng xoay đang tải để vẫn thấy phản hồi. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Gradient thương hiệu (xanh -> tím): nút chính, bong bóng tin của mình */
+@utility bg-brand {
+  background-image: linear-gradient(135deg, var(--brand-from), var(--brand-to));
+}
+@utility text-brand {
+  background-image: linear-gradient(135deg, var(--brand-from), var(--brand-to));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* Nền loang rất nhẹ phía sau các khối (Aurora tiết chế) */
+@utility bg-aurora {
+  background-color: var(--canvas);
+  background-image:
+    radial-gradient(60rem 30rem at 10% -10%, var(--glow-1), transparent 60%),
+    radial-gradient(50rem 28rem at 110% 0%, var(--glow-2), transparent 60%);
+  background-attachment: fixed;
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
+import { frameBudget } from "./anim/frameBudget";
 import * as THREE from "three";
 import {
   BOARD_CAMERA,
@@ -156,6 +157,11 @@ export default function CameraRig({ mode, focus }: Props) {
       setZoom(s.zoomT * Math.exp(-e.deltaY * 0.0015));
     };
 
+    // Chạm / kéo / zoom: vẽ mượt trong lúc tương tác (xem frameBudget)
+    const wake = () => frameBudget.boost(1500);
+    dom.addEventListener("pointerdown", wake);
+    dom.addEventListener("pointermove", wake);
+    dom.addEventListener("wheel", wake, { passive: true });
     dom.addEventListener("pointerdown", onDown);
     dom.addEventListener("pointermove", onMove);
     dom.addEventListener("pointerup", onUp);
@@ -169,6 +175,9 @@ export default function CameraRig({ mode, focus }: Props) {
       dom.removeEventListener("pointerup", onUp);
       dom.removeEventListener("pointercancel", onCancel);
       dom.removeEventListener("wheel", onWheel);
+      dom.removeEventListener("pointerdown", wake);
+      dom.removeEventListener("pointermove", wake);
+      dom.removeEventListener("wheel", wake);
     };
   }, [dom]);
 
@@ -212,6 +221,8 @@ export default function CameraRig({ mode, focus }: Props) {
     const key = `${s.fitKey}|${s.zoom.toFixed(4)}|${s.pan.x.toFixed(3)}|${s.pan.y.toFixed(3)}`;
     if (key === s.key) return;
     s.key = key;
+    // Camera còn đang trôi (theo quân / sau khi thả tay): giữ khung hình mượt
+    frameBudget.boost(250);
 
     const target = fit.target
       .clone()

@@ -4,6 +4,8 @@ import React from "react";
 import { useGame } from "../_context/GameContext";
 import { useOptionalRoom } from "../_context/RoomContext";
 import { useIsCompact } from "./ui/useScreen";
+import { hud } from "./ui/hud";
+import { TriangleAlert } from "lucide-react";
 
 const DICE_FACES = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 
@@ -24,7 +26,7 @@ export default function TurnStatusBar() {
   return (
     // Kết quả xúc xắc vừa đổ & cảnh báo chủ phòng mất kết nối (lượt hiện tại
     // được làm nổi bật ngay trên thẻ người chơi). GameBoard định vị bên phải.
-    <div className="pointer-events-none flex min-w-0 flex-col items-end gap-1 md:gap-2">
+    <div className="pointer-events-none flex min-w-0 flex-col items-center gap-1 md:gap-2">
       <style>{`
         @keyframes roll-badge {
           0% { transform: translateY(-8px) scale(.9); opacity: 0; }
@@ -38,27 +40,33 @@ export default function TurnStatusBar() {
       {lastRoll && roller && (
         <div
           key={lastRoll.seq}
-          className={`roll-badge rounded-xl border border-white/10 bg-black/80 text-white ${
-            isCompact ? "px-2 py-0.5 text-[11px]" : "px-3 py-1.5 text-sm"
+          className={`roll-badge flex items-center gap-1 whitespace-nowrap rounded-full font-medium ${hud.panel} ${
+            isCompact ? "px-2.5 py-1 text-[11px]" : "px-4 py-1.5 text-sm"
           }`}
         >
-          <span style={{ color: roller.color }} className="font-bold">
+          <span
+            aria-hidden
+            className="h-2 w-2 shrink-0 rounded-full"
+            style={{ background: roller.color }}
+          />
+          <span className="max-w-28 truncate font-bold text-slate-900">
             {roller.name}
           </span>{" "}
           đổ{" "}
           <span className={isCompact ? "text-sm" : "text-lg"}>
             {DICE_FACES[lastRoll.d1]} {DICE_FACES[lastRoll.d2]}
           </span>{" "}
-          = <span className="font-black">{lastRoll.d1 + lastRoll.d2}</span>
+          = <span className="font-black tabular-nums text-slate-900">{lastRoll.d1 + lastRoll.d2}</span>
           {lastRoll.d1 === lastRoll.d2 && (
-            <span className="ml-1 text-amber-300">· Đôi!</span>
+            <span className="ml-1 rounded-full bg-amber-100 px-1.5 text-[0.9em] font-bold text-amber-700">Đôi!</span>
           )}
         </div>
       )}
 
       {hostOffline && (
-        <div className="rounded-xl border border-amber-400/40 bg-amber-950/80 px-3 py-1.5 text-[11px] font-semibold text-amber-200 md:text-xs">
-          ⚠️ Chủ phòng mất kết nối — đang chuyển quyền điều khiển...
+        <div className="flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-[11px] font-semibold text-amber-800 shadow-[0_8px_24px_-10px_rgba(40,28,8,0.45),0_0_0_1px_rgba(180,83,9,0.25)] md:text-xs">
+          <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          Chủ phòng mất kết nối — đang chuyển quyền điều khiển…
         </div>
       )}
     </div>

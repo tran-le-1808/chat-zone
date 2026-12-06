@@ -110,7 +110,7 @@ export default function RotateDeviceOverlay() {
           className="rounded-2xl px-6 py-3 text-base text-white transition active:translate-y-[3px]"
           style={{
             background: "linear-gradient(180deg,#22d3ee,#0891b2)",
-            boxShadow: "0 4px 0 #0e7490, 0 10px 24px rgba(0,0,0,0.35)",
+            boxShadow: "0 6px 16px -8px #0e7490, 0 10px 24px rgba(0,0,0,0.35)",
           }}
         >
           🔄 Xoay ngang ngay

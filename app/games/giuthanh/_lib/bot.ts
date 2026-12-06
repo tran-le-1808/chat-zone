@@ -14,6 +14,7 @@ import {
 import {
   baseFront,
   dirOf,
+  slotCost,
   strength,
   towerCost,
   type GTCommand,
@@ -114,6 +115,19 @@ export function botDecide(
       return { kind: "drum" };
   }
 
+  // 2b. tuyệt kỹ thời đại: khi địch dồn đông (nhất là gần thành mình)
+  if (me.specialCd <= 0 && me.strikes.length === 0) {
+    const foeStr = strength(theirs);
+    if (
+      (near.length >= 3 && threat > power * 0.8) ||
+      (pro && theirs.length >= 6 && foeStr > power) ||
+      (level === "easy"
+        ? rng() < 0.05 && theirs.length >= 4
+        : theirs.length >= 8)
+    )
+      return { kind: "special" };
+  }
+
   // 3. ruộng lúa khi chưa bị ép
   const farmCost = FARM_COST[me.farm];
   if (
@@ -131,17 +145,39 @@ export function botDecide(
   }
 
   // 4. tháp canh: khi dư dả, hoặc khi đang bị áp sát và đủ tiền
-  for (let slot = 0; slot < me.towers.length; slot++) {
-    const cost = towerCost(me, slot);
+  for (let slot = 0; slot < me.slots; slot++) {
+    const cur = me.towers[slot];
+    // tháp đã đúng thời đại thì giữ; dư dả thì đổi sang tháp hạng nặng
+    let type = 0;
+    if (cur && cur.era === me.era) {
+      if (cur.type === 2 || !pro) continue;
+      type = 2;
+    } else if (pro && me.gold >= era.towers[2].cost * 1.4) type = 2;
+    else if (rank >= 1 && me.gold >= era.towers[1].cost * 1.4 && slot % 2 === 1)
+      type = 1;
+    const cost = towerCost(me, slot, type);
     if (cost === null) continue;
+    if (cur && cur.era === me.era && me.gold < cost + era.units[2].cost * 2)
+      continue;
     const rich = me.gold >= cost + era.units[2].cost * 0.6;
     const urgent = threat > power * 1.5 && me.gold >= cost;
     if ((rich && s.t > (elite ? 25 : 50)) || (urgent && level !== "easy")) {
       if (level === "easy" && rng() < 0.6) break;
-      return { kind: "tower", slot };
+      return { kind: "tower", slot, type };
     }
     break; // xây lần lượt từng ô
   }
+  // 4a. mở thêm ô tháp khi các ô đã kín và vàng dư
+  const sc = slotCost(me);
+  if (
+    sc !== null &&
+    level !== "easy" &&
+    me.towers.slice(0, me.slots).every((t) => t && t.era === me.era) &&
+    me.gold >= sc + era.units[2].cost &&
+    s.t > 60 &&
+    me.slots < 2 + rank
+  )
+    return { kind: "slot" };
 
   // 4b. rèn binh khí khi quân đã kín sân / dư vàng
   if (me.forge < FORGE_MAX && level !== "easy") {

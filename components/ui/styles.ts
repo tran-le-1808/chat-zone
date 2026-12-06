@@ -8,6 +8,9 @@ export const ui = {
   /** Nút chính: đỏ son → cam, nổi như nút game */
   btnPrimary:
     "inline-flex items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#c81d25] to-[#e8772e] px-5 py-3 font-bold text-white shadow-[0_4px_0_#7f1118] transition hover:brightness-110 active:translate-y-[3px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0",
+  /** Ghép sau btnPrimary: khi vô hiệu hoá thì thành nền xám phẳng (thay vì gradient mờ đục) */
+  btnFlatDisabled:
+    "disabled:bg-none disabled:bg-white/10 disabled:text-slate-400 disabled:opacity-100 disabled:shadow-none disabled:hover:brightness-100",
   /** Nút phụ: viền vàng kim */
   btnGold:
     "inline-flex items-center justify-center gap-2 rounded-xl border border-[#f4b942]/40 bg-[#f4b942]/10 px-5 py-3 font-bold text-[#ffd166] shadow-[0_4px_0_rgba(244,185,66,0.25)] transition hover:bg-[#f4b942]/20 active:translate-y-[3px] active:shadow-none",

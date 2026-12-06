@@ -59,7 +59,7 @@ const LEVEL_COLOR: Record<BotLevel, ToyColor> = {
   normal: "blue",
   hard: "red",
 };
-const CREAM = "linear-gradient(180deg, #fffaf0 0%, #fff1dc 100%)";
+const CREAM = "#ffffff";
 const INK = "#2b2f48";
 const MUTED = "#7a7f95";
 
@@ -133,7 +133,7 @@ function RoundButton({
       className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white transition active:translate-y-[3px] sm:h-11 sm:w-11"
       style={{
         background: `linear-gradient(180deg, ${c.main}, ${c.dark} 130%)`,
-        boxShadow: `0 4px 0 ${c.dark}`,
+        boxShadow: `0 6px 16px -8px ${c.dark}`,
       }}
     >
       {children}
@@ -215,14 +215,14 @@ function ToyOptions<T extends string | number>({
                   ? {
                       background: `linear-gradient(180deg, ${c.main}, ${c.dark} 130%)`,
                       color: "#fff",
-                      boxShadow: `0 4px 0 ${c.dark}`,
+                      boxShadow: `0 6px 16px -8px ${c.dark}`,
                       textShadow: "0 1px 0 rgba(0,0,0,.2)",
                     }
                   : {
                       background: "#fff",
                       color: INK,
-                      boxShadow: "0 4px 0 #e3d3b5",
-                      border: "2px solid #f0e3cc",
+                      boxShadow: "0 6px 16px -8px rgba(15,23,42,0.22)",
+                      border: "1px solid #e6e8ef",
                       opacity: disabled ? 0.6 : 1,
                     }
               }
@@ -375,8 +375,8 @@ export default function WaitingRoom() {
             className="toy-pop relative flex min-h-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-[28px] p-2 text-center"
             style={{
               background: CREAM,
-              border: `4px solid ${preset.color}`,
-              boxShadow: `0 7px 0 ${preset.color}99, 0 14px 30px rgba(0,0,0,0.35)${isMe ? ", 0 0 0 4px #ffc23d" : ""}`,
+              border: `2px solid ${preset.color}`,
+              boxShadow: `0 6px 16px -8px ${preset.color}99, 0 14px 30px rgba(0,0,0,0.35)${isMe ? ", 0 0 0 4px #ffc23d" : ""}`,
               color: INK,
             }}
           >
@@ -395,7 +395,7 @@ export default function WaitingRoom() {
             />
             <div
               className="relative flex w-full min-w-0 shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-white px-2 py-1"
-              style={{ boxShadow: "0 3px 0 #e3d3b5" }}
+              style={{ boxShadow: "0 6px 16px -8px rgba(15,23,42,0.22)" }}
             >
               {isBot ? (
                 <span
@@ -448,7 +448,7 @@ export default function WaitingRoom() {
                 className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full text-white transition active:translate-y-px"
                 style={{
                   background: TOY_COLORS.red.main,
-                  boxShadow: `0 3px 0 ${TOY_COLORS.red.dark}`,
+                  boxShadow: `0 6px 16px -8px ${TOY_COLORS.red.dark}`,
                 }}
               >
                 {isBot ? (
@@ -502,8 +502,8 @@ export default function WaitingRoom() {
           className="mx-auto flex w-full max-w-6xl items-center gap-2 rounded-[22px] px-2.5 py-2 sm:gap-3 sm:px-3 [@media(max-height:500px)]:py-1"
           style={{
             background: CREAM,
-            border: `4px solid ${TOY_COLORS.orange.main}`,
-            boxShadow: `0 6px 0 ${TOY_COLORS.orange.dark}, 0 14px 30px rgba(0,0,0,.3)`,
+            border: "1px solid rgba(15,23,42,0.08)",
+            boxShadow: `0 6px 16px -8px ${TOY_COLORS.orange.dark}, 0 14px 30px rgba(0,0,0,.3)`,
             color: INK,
           }}
         >
@@ -518,7 +518,7 @@ export default function WaitingRoom() {
             className="toy-wiggle flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-2xl max-[359px]:hidden sm:h-11 sm:w-11"
             style={{
               background: `radial-gradient(circle at 35% 30%, #fff, ${TOY_COLORS.gold.soft} 45%, ${TOY_COLORS.gold.main})`,
-              boxShadow: `0 4px 0 ${TOY_COLORS.gold.dark}`,
+              boxShadow: `0 6px 16px -8px ${TOY_COLORS.gold.dark}`,
             }}
           >
             🎲

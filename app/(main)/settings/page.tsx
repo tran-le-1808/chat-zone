@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import { clearUserStatus } from "@/redux/features/userSlice";
-import { ui } from "@/components/ui/styles";
+import { kit } from "@/components/ui/kit";
 import ProfileTab from "./components/ProfileTab";
 import PasswordTab from "./components/PasswordTab";
 
@@ -49,37 +49,37 @@ export default function SettingsPage() {
     <div className="mx-auto w-full max-w-2xl px-3 py-5 sm:px-6 sm:py-10">
       <Link
         href="/"
-        className={`${ui.btnGhost} -ml-2 mb-3 px-3! py-2! text-sm`}
+        className={`${kit.btnGhost} -ml-2 mb-3 px-3! py-2! text-sm`}
       >
         <ArrowLeft className="h-4 w-4" /> Trang chính
       </Link>
 
-      <div className={`${ui.card} p-5 sm:p-8`}>
+      <div className={`${kit.card} p-5 sm:p-8`}>
         <div className="mb-6 flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-linear-to-br from-[#c81d25] to-[#e8772e] shadow-[0_4px_0_#7f1118]">
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-soft text-accent">
             <Settings className="h-5 w-5" />
           </span>
           <div>
-            <h1 className={`text-2xl font-extrabold ${ui.goldText}`}>
+            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
               Cài đặt tài khoản
             </h1>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-fg-muted">
               Cập nhật hồ sơ và bảo mật của bạn
             </p>
           </div>
         </div>
 
         {/* Tab dạng phân đoạn */}
-        <div className="mb-6 grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-white/[0.03] p-1">
+        <div className="mb-6 grid grid-cols-2 gap-1 rounded-xl bg-surface-2 p-1">
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               type="button"
               onClick={() => handleTabChange(id)}
-              className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold transition ${
+              className={`flex items-center justify-center gap-2 rounded-lg py-2 text-sm font-semibold transition-colors ${
                 activeTab === id
-                  ? "bg-linear-to-r from-[#c81d25] to-[#e8772e] text-white shadow-md"
-                  : "text-slate-400 hover:bg-white/5 hover:text-white"
+                  ? "bg-surface text-fg shadow-soft"
+                  : "text-fg-muted hover:text-fg"
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -89,13 +89,13 @@ export default function SettingsPage() {
         </div>
 
         {updateSuccessMessage && (
-          <div className="mb-5 flex items-start gap-2.5 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-3 text-sm text-emerald-300">
+          <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-[#16a34a]/10 p-3 text-sm text-[#15803d] dark:text-[#4ade80]">
             <CircleCheck className="mt-0.5 h-4 w-4 shrink-0" />
             {updateSuccessMessage}
           </div>
         )}
         {errorMsg && (
-          <div className="mb-5 flex items-start gap-2.5 rounded-2xl border border-[#c81d25]/40 bg-[#c81d25]/10 p-3 text-sm text-[#ff8a7a]">
+          <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-danger-soft p-3 text-sm text-danger">
             <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
             {errorMsg}
           </div>

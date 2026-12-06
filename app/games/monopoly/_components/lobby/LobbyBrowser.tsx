@@ -33,7 +33,7 @@ import {
   type ToyColor,
 } from "../ui/ToyUI";
 
-const CREAM = "linear-gradient(180deg, #fffaf0 0%, #fff1dc 100%)";
+const CREAM = "#ffffff";
 const INK = "#2b2f48";
 const MUTED = "#7a7f95";
 
@@ -59,8 +59,9 @@ function ToyCard({
       className={`relative rounded-[28px] p-4 sm:p-5 ${className}`}
       style={{
         background: CREAM,
-        border: `4px solid ${c.main}`,
-        boxShadow: `0 7px 0 ${c.dark}, 0 16px 34px rgba(0,0,0,0.32)`,
+        border: "1px solid rgba(15,23,42,0.08)",
+        borderTop: `4px solid ${c.main}`,
+        boxShadow: `0 6px 16px -8px ${c.dark}, 0 16px 34px rgba(0,0,0,0.32)`,
         color: INK,
       }}
     >
@@ -69,7 +70,7 @@ function ToyCard({
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-2xl"
           style={{
             background: `radial-gradient(circle at 35% 30%, #fff, ${c.soft} 45%, ${c.main})`,
-            boxShadow: `0 4px 0 ${c.dark}`,
+            boxShadow: `0 6px 16px -8px ${c.dark}`,
           }}
         >
           {icon}
@@ -256,7 +257,7 @@ export default function LobbyBrowser() {
                 className="toy-wiggle flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-3xl"
                 style={{
                   background: `radial-gradient(circle at 35% 30%, #fff, ${TOY_COLORS.gold.soft} 45%, ${TOY_COLORS.gold.main})`,
-                  boxShadow: `0 5px 0 ${TOY_COLORS.gold.dark}`,
+                  boxShadow: `0 6px 16px -8px ${TOY_COLORS.gold.dark}`,
                 }}
               >
                 🎲
@@ -278,7 +279,7 @@ export default function LobbyBrowser() {
             className="flex items-center gap-3 self-start rounded-full py-1.5 pl-1.5 pr-4 md:self-auto"
             style={{
               background: CREAM,
-              boxShadow: `0 4px 0 #e3d3b5`,
+              boxShadow: `0 6px 16px -8px rgba(15,23,42,0.22)`,
               color: INK,
             }}
           >
@@ -298,8 +299,8 @@ export default function LobbyBrowser() {
             className="toy-pop flex flex-col gap-3 rounded-[22px] px-4 py-3 md:flex-row md:items-center md:justify-between"
             style={{
               background: TOY_COLORS.gold.soft,
-              border: `3px solid ${TOY_COLORS.gold.main}`,
-              boxShadow: `0 5px 0 ${TOY_COLORS.gold.dark}`,
+              border: `2px solid ${TOY_COLORS.gold.main}`,
+              boxShadow: `0 6px 16px -8px ${TOY_COLORS.gold.dark}`,
               color: TOY_COLORS.gold.text,
             }}
           >
@@ -400,7 +401,7 @@ export default function LobbyBrowser() {
                 className="mb-4 w-full rounded-2xl bg-white px-4 py-3 text-center font-mono text-xl font-black tracking-[0.35em] outline-none transition placeholder:font-sans placeholder:text-base placeholder:font-normal placeholder:tracking-normal sm:text-2xl"
                 style={{
                   color: TOY_COLORS.blue.text,
-                  border: `3px solid ${code ? TOY_COLORS.blue.main : "#f0e3cc"}`,
+                  border: `2px solid ${code ? TOY_COLORS.blue.main : "#e6e8ef"}`,
                   boxShadow: "inset 0 3px 0 #f3e8d3",
                 }}
               />
@@ -456,8 +457,8 @@ export default function LobbyBrowser() {
                     key={r.code}
                     className="flex items-center justify-between gap-3 rounded-2xl bg-white p-3.5"
                     style={{
-                      border: "3px solid #f0e3cc",
-                      boxShadow: "0 4px 0 #e3d3b5",
+                      border: "1px solid #e6e8ef",
+                      boxShadow: "0 6px 16px -8px rgba(15,23,42,0.22)",
                     }}
                   >
                     <div className="min-w-0">

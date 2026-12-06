@@ -5,6 +5,7 @@ import { INITIAL_PLAYERS } from "@/types/game.types";
 import { useRoom } from "../_context/RoomContext";
 import PlayerAvatar from "./PlayerAvatar";
 import { useIsCompact } from "./ui/useScreen";
+import { X } from "lucide-react";
 
 const QUICK_EMOJIS = ["🎲", "😂", "😭", "🔥", "💸", "👏", "😡", "🏆"];
 
@@ -25,12 +26,22 @@ interface GameChatProps {
   fabClassName?: string;
   /** Biến thể modal: tự vẽ nút mở chat (vd. đặt trong thanh tiêu đề) thay cho nút nổi */
   trigger?: (props: { onClick: () => void; unread: number }) => React.ReactNode;
+  /** Biến thể nổi trong game: nút mở chat nằm trong thanh công cụ (luôn hiện, kể cả khi đang mở) */
+  /** Biến thể nổi: mở sẵn khi vào (mặc định: máy tính mở, điện thoại đóng) */
+  defaultOpen?: boolean;
+  fab?: (props: {
+    onClick: () => void;
+    unread: number;
+    open: boolean;
+  }) => React.ReactNode;
 }
 
 export default function GameChat({
   variant = "floating",
   fabClassName,
   trigger,
+  fab,
+  defaultOpen,
 }: GameChatProps) {
   const { room, chat, myUserId, sendChat } = useRoom();
 
@@ -38,7 +49,8 @@ export default function GameChat({
   // null = theo mặc định của màn hình (điện thoại: đóng, iPad / desktop: mở)
   const [openPref, setOpenPref] = useState<boolean | null>(null);
   // Modal luôn đóng khi mới vào; dạng nổi trong game: máy tính mở sẵn, điện thoại đóng
-  const open = openPref ?? (variant === "modal" ? false : !isCompact);
+  const open =
+    openPref ?? (variant === "modal" ? false : (defaultOpen ?? !isCompact));
   const [text, setText] = useState("");
   const [seenCount, setSeenCount] = useState(chat.length);
 
@@ -94,6 +106,9 @@ export default function GameChat({
   if (isModal && trigger) {
     if (!open) return <>{trigger({ onClick: toggleOpen, unread })}</>;
   }
+  if (isFloating && !open && fab) {
+    return <>{fab({ onClick: toggleOpen, unread, open })}</>;
+  }
   if (isFloating && !open) {
     return (
       <button
@@ -118,25 +133,25 @@ export default function GameChat({
 
   const panel = (
     <div
-      className={`flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#11132a] shadow-2xl ${
+      className={`flex flex-col overflow-hidden rounded-3xl border border-slate-900/10 bg-white text-slate-800 shadow-[0_24px_56px_-18px_rgba(8,10,30,0.55)] ${
         isModal
           ? // Bảng chat dạng modal: trượt từ dưới lên; điện thoại ngang: bên phải
             "toy-chat-in fixed inset-x-2 bottom-2 z-[60] h-[72dvh] [@media(max-height:500px)]:left-auto [@media(max-height:500px)]:top-2 [@media(max-height:500px)]:h-auto [@media(max-height:500px)]:w-80 [@media(min-width:768px)_and_(min-height:501px)]:inset-x-auto [@media(min-width:768px)_and_(min-height:501px)]:bottom-4 [@media(min-width:768px)_and_(min-height:501px)]:right-4 [@media(min-width:768px)_and_(min-height:501px)]:h-[min(70vh,620px)] [@media(min-width:768px)_and_(min-height:501px)]:w-96"
           : isFloating
             ? // Điện thoại: bảng trượt từ dưới lên; iPad / desktop: khung nổi bên phải
-              "absolute inset-x-2 bottom-2 z-[60] h-[60dvh] md:inset-x-auto md:bottom-auto md:right-4 md:top-1/2 md:z-40 md:h-[52vh] md:max-h-[520px] md:w-80 md:-translate-y-1/2 [@media(max-height:500px)]:top-2 [@media(max-height:500px)]:bottom-2 [@media(max-height:500px)]:left-auto [@media(max-height:500px)]:right-2 [@media(max-height:500px)]:w-80 [@media(max-height:500px)]:h-auto [@media(max-height:500px)]:translate-y-0"
+              "absolute inset-x-2 bottom-2 z-[60] h-[60dvh] md:inset-x-auto md:bottom-auto md:right-4 md:top-1/2 md:z-40 md:h-[52vh] md:max-h-[520px] md:w-80 md:-translate-y-1/2 [@media(max-height:500px)]:top-2 [@media(max-height:500px)]:bottom-2 [@media(max-height:500px)]:left-auto [@media(max-height:500px)]:right-[max(0.5rem,env(safe-area-inset-right))] [@media(max-height:500px)]:w-80 [@media(max-height:500px)]:h-auto [@media(max-height:500px)]:translate-y-0"
             : "h-full min-h-[420px] w-full"
       }`}
     >
       {/* HEADER */}
-      <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-r from-[#c81d25] to-[#e8772e] text-lg">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-sky-500 to-indigo-500 text-lg text-white">
             💬
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-white">Chat phòng</h2>
-            <p className="text-xs text-emerald-400">
+            <h2 className="text-sm font-bold text-slate-900">Chat phòng</h2>
+            <p className="text-xs font-medium text-emerald-600">
               {onlineCount} đang online
             </p>
           </div>
@@ -146,9 +161,9 @@ export default function GameChat({
           <button
             onClick={toggleOpen}
             aria-label="Thu gọn khung chat"
-            className="rounded-xl px-2 py-1 text-sm text-gray-300 hover:bg-white/10"
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
           >
-            ✕
+            <X className="h-4 w-4" aria-hidden />
           </button>
         )}
       </div>
@@ -161,7 +176,7 @@ export default function GameChat({
           className="flex-1 space-y-3 overflow-y-auto p-3"
         >
           {chat.length === 0 && (
-            <p className="pt-6 text-center text-xs text-gray-500">
+            <p className="pt-6 text-center text-xs text-slate-400">
               Chưa có tin nhắn nào. Hãy chào mọi người một câu! 👋
             </p>
           )}
@@ -182,10 +197,10 @@ export default function GameChat({
                   size={28}
                 />
                 <div
-                  className={`max-w-[75%] rounded-3xl px-3 py-2 text-white ${
+                  className={`max-w-[75%] rounded-2xl px-3 py-2 ${
                     isMe
-                      ? "bg-linear-to-br from-[#a3241c] to-[#c2621f]"
-                      : "bg-white/[0.07]"
+                      ? "rounded-br-md bg-linear-to-br from-sky-500 to-indigo-500 text-white"
+                      : "rounded-bl-md bg-slate-100 text-slate-800"
                   }`}
                 >
                   {!isMe && (
@@ -199,7 +214,7 @@ export default function GameChat({
                   <p className="whitespace-pre-wrap break-words text-sm">
                     {message.text}
                   </p>
-                  <div className="mt-0.5 text-right text-[10px] text-white/40">
+                  <div className="mt-0.5 text-right text-[10px] opacity-55">
                     {formatTime(message.createdAt)}
                   </div>
                 </div>
@@ -211,7 +226,7 @@ export default function GameChat({
           <button
             type="button"
             onClick={jumpToBottom}
-            className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#c81d25] px-3 py-1 text-xs font-bold text-white shadow-lg"
+            className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-slate-900 px-3 py-1 text-xs font-bold text-white shadow-lg"
           >
             {newBelow} tin mới ↓
           </button>
@@ -219,12 +234,12 @@ export default function GameChat({
       </div>
 
       {/* QUICK EMOJIS */}
-      <div className="flex gap-1 overflow-x-auto border-t border-white/10 px-3 py-2">
+      <div className="flex gap-1 overflow-x-auto border-t border-slate-200 px-3 py-2">
         {QUICK_EMOJIS.map((emoji) => (
           <button
             key={emoji}
             onClick={() => handleSend(emoji)}
-            className="shrink-0 rounded-xl bg-white/[0.06] px-2 py-1 text-base transition hover:bg-white/[0.12] active:scale-90"
+            className="shrink-0 rounded-xl bg-slate-100 px-2 py-1 text-base transition hover:bg-slate-200 active:scale-90"
           >
             {emoji}
           </button>
@@ -232,7 +247,7 @@ export default function GameChat({
       </div>
 
       {/* INPUT CONTROLS */}
-      <div className="border-t border-white/10 p-3">
+      <div className="border-t border-slate-200 p-3">
         <div className="flex items-center gap-2">
           <input
             value={text}
@@ -249,14 +264,14 @@ export default function GameChat({
               }
             }}
             placeholder="Nhắn gì đó..."
-            className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-white/[0.04] focus:border-[#f4b942]/60 px-3 py-2.5 text-sm text-white outline-none"
+            className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-sky-400 focus:bg-white md:text-sm"
           />
 
           <button
             onClick={() => handleSend()}
             disabled={!text.trim()}
             aria-label="Gửi"
-            className="flex items-center justify-center rounded-2xl bg-gradient-to-r from-[#c81d25] to-[#e8772e] p-3 text-white transition hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-500 p-3 text-white transition hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -272,7 +287,15 @@ export default function GameChat({
     </div>
   );
 
-  if (!isModal) return panel;
+  if (!isModal)
+    return fab ? (
+      <>
+        {fab({ onClick: toggleOpen, unread, open })}
+        {panel}
+      </>
+    ) : (
+      panel
+    );
 
   // Modal: nền tối phía sau, chạm ra ngoài để đóng
   return (

@@ -82,9 +82,9 @@ export default function SharedImages({
   }, [conversationId, latestImageKey, recalledCount]);
 
   return (
-    <section className="mt-6">
-      <h4 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-400">
-        <ImageIcon className="h-4 w-4 text-[#ffd166]" />
+    <section className="mt-4 border-t border-line pt-5">
+      <h4 className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-fg-subtle">
+        <ImageIcon className="h-4 w-4" aria-hidden />
         Ảnh đã chia sẻ
         {loading && <Loader2 className="ml-auto h-3.5 w-3.5 animate-spin" />}
       </h4>
@@ -97,7 +97,7 @@ export default function SharedImages({
                 key={`${img.messageId}-${img.url}`}
                 onClick={() => setViewer(i)}
                 aria-label={`Xem ảnh ${img.name || i + 1}`}
-                className="relative aspect-square overflow-hidden rounded-xl ring-1 ring-white/10 transition hover:opacity-80"
+                className="relative aspect-square overflow-hidden rounded-xl ring-1 ring-line transition hover:opacity-80"
               >
                 <Image
                   src={mediaUrl(img.url)}
@@ -114,14 +114,14 @@ export default function SharedImages({
               type="button"
               disabled={loading}
               onClick={() => void load(nextOffset)}
-              className="mt-3 w-full rounded-xl border border-white/10 py-2 text-xs font-semibold text-[#ffd166] transition hover:bg-white/5 disabled:opacity-50"
+              className="mt-3 w-full rounded-xl border border-line py-2 text-xs font-semibold text-accent transition hover:bg-surface-2 disabled:opacity-50"
             >
               {loading ? "Đang tải…" : "Xem thêm ảnh"}
             </button>
           )}
         </>
       ) : (
-        <p className="rounded-2xl border border-dashed border-white/10 py-5 text-center text-xs text-slate-500">
+        <p className="rounded-2xl border border-dashed border-line py-5 text-center text-xs text-fg-muted">
           {loading ? "Đang tải ảnh…" : "Chưa có ảnh nào"}
         </p>
       )}

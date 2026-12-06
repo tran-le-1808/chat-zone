@@ -79,7 +79,7 @@ export function ToyOverlay({
   return (
     <div
       className={`${toyFont.className} toy-fade fixed inset-0 overflow-y-auto overscroll-contain`}
-      style={{ zIndex: z, background: "rgba(16, 24, 56, 0.62)" }}
+      style={{ zIndex: z, background: "rgba(10, 12, 30, 0.58)" }}
     >
       <ToyKeyframes />
       {/* Modal cao hơn màn hình (điện thoại xoay ngang...) thì cuộn được, vẫn căn giữa khi đủ chỗ */}
@@ -116,29 +116,30 @@ export function ToyPanel({
   const c = TOY_COLORS[color];
   const isLandscape = useIsPhoneLandscape();
 
+  // Thẻ trắng phẳng, dải màu nhấn nhạt ở đầu thẻ, bóng mềm (không còn viền dày + đế 3D)
   const panelStyle: React.CSSProperties = {
-    background: "linear-gradient(180deg, #fffaf0 0%, #fff1dc 100%)",
-    border: `5px solid ${c.main}`,
-    boxShadow: `0 10px 0 ${c.dark}, 0 24px 50px rgba(0,0,0,0.35)`,
-    color: "#2b2f48",
+    background: `linear-gradient(180deg, ${c.soft} 0px, #ffffff 132px)`,
+    border: "1px solid rgba(15,23,42,0.08)",
+    boxShadow: `0 28px 64px -18px rgba(8,10,30,0.6), 0 0 0 1px rgba(255,255,255,0.6) inset`,
+    color: "#1e2235",
   };
   const badgeStyle: React.CSSProperties = {
-    background: `radial-gradient(circle at 35% 30%, #ffffff 0%, ${c.soft} 45%, ${c.main} 100%)`,
-    border: `5px solid #fffaf0`,
-    boxShadow: `0 6px 0 ${c.dark}, 0 10px 20px rgba(0,0,0,0.25)`,
+    background: `linear-gradient(145deg, ${c.main} 0%, ${c.dark} 100%)`,
+    border: "4px solid #ffffff",
+    boxShadow: `0 10px 24px -8px ${c.main}, 0 2px 6px rgba(15,23,42,0.18)`,
   };
 
   if (isLandscape) {
     return (
       <div
-        className={`toy-pop relative flex w-full items-stretch gap-4 rounded-[26px] p-4 text-center ${className}`}
+        className={`toy-pop relative flex w-full items-stretch gap-4 rounded-[24px] p-4 text-center ${className}`}
         style={{ ...panelStyle, maxWidth: Math.max(maxWidth + 220, 600) }}
       >
         {(icon || title || subtitle) && (
           <div className="flex w-36 shrink-0 flex-col items-center justify-center">
             {icon && (
               <div
-                className="toy-bob mb-2 flex h-16 w-16 items-center justify-center rounded-full text-3xl"
+                className="mb-2 flex h-16 w-16 items-center justify-center rounded-full text-3xl"
                 style={badgeStyle}
               >
                 {icon}
@@ -147,13 +148,13 @@ export function ToyPanel({
             {title && (
               <h2
                 className="text-lg leading-tight tracking-wide"
-                style={{ color: c.dark }}
+                style={{ color: c.text }}
               >
                 {title}
               </h2>
             )}
             {subtitle && (
-              <p className="mt-1 text-xs" style={{ color: "#6b7085" }}>
+              <p className="mt-1 text-xs" style={{ color: "#64748b" }}>
                 {subtitle}
               </p>
             )}
@@ -166,12 +167,12 @@ export function ToyPanel({
 
   return (
     <div
-      className={`toy-pop relative w-full rounded-[32px] px-5 pb-5 text-center ${icon ? "pt-12" : "pt-6"} ${className}`}
+      className={`toy-pop relative w-full rounded-[28px] px-5 pb-5 text-center ${icon ? "pt-12" : "pt-6"} ${className}`}
       style={{ ...panelStyle, maxWidth }}
     >
       {icon && (
         <div
-          className="toy-bob absolute left-1/2 top-0 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-4xl"
+          className="absolute left-1/2 top-0 flex h-[72px] w-[72px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-4xl"
           style={badgeStyle}
         >
           {icon}
@@ -180,13 +181,13 @@ export function ToyPanel({
       {title && (
         <h2
           className="text-2xl leading-tight tracking-wide"
-          style={{ color: c.dark }}
+          style={{ color: c.text }}
         >
           {title}
         </h2>
       )}
       {subtitle && (
-        <p className="mt-1 text-sm" style={{ color: "#6b7085" }}>
+        <p className="mt-1 text-sm" style={{ color: "#64748b" }}>
           {subtitle}
         </p>
       )}
@@ -215,34 +216,32 @@ export function ToyButton({
   style,
   ...rest
 }: ToyButtonProps) {
-  const c = TOY_COLORS[disabled ? "gray" : color];
+  const c = TOY_COLORS[color];
   const pad =
     size === "lg"
       ? "px-5 py-3.5 text-lg"
       : size === "sm"
         ? "px-3 py-1.5 text-sm"
         : "px-4 py-2.5 text-base";
+  // Nút phẳng hiện đại: nền chuyển màu nhẹ, bóng màu mềm, bấm thì thu nhỏ một chút
   return (
     <button
       type="button"
       disabled={disabled}
-      className={`relative overflow-hidden rounded-2xl text-white transition-transform duration-75 active:translate-y-[4px] disabled:cursor-not-allowed ${block ? "w-full" : ""} ${pad} ${className}`}
+      className={`relative overflow-hidden rounded-2xl transition-[transform,filter] duration-100 enabled:hover:brightness-105 enabled:active:scale-[0.97] disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 ${block ? "w-full" : ""} ${pad} ${className}`}
       style={{
-        background: `linear-gradient(180deg, ${c.main} 0%, ${c.dark} 130%)`,
+        background: disabled
+          ? "#eef0f4"
+          : `linear-gradient(180deg, ${c.main} 0%, ${c.dark} 140%)`,
+        color: disabled ? "#9aa1b2" : "#ffffff",
         boxShadow: disabled
-          ? `0 3px 0 ${c.dark}`
-          : `0 5px 0 ${c.dark}, 0 8px 14px rgba(0,0,0,0.18)`,
-        textShadow: "0 2px 0 rgba(0,0,0,0.18)",
-        opacity: disabled ? 0.65 : 1,
+          ? "inset 0 0 0 1px rgba(15,23,42,0.06)"
+          : `0 8px 18px -8px ${c.dark}, inset 0 1px 0 rgba(255,255,255,0.3)`,
+        outlineColor: c.main,
         ...style,
       }}
       {...rest}
     >
-      {/* Vệt bóng phía trên cho cảm giác nhựa */}
-      <span
-        className="pointer-events-none absolute inset-x-2 top-1 h-[38%] rounded-xl"
-        style={{ background: "rgba(255,255,255,0.28)" }}
-      />
       <span className="relative flex items-center justify-between gap-2">
         {children}
       </span>
@@ -267,7 +266,7 @@ export function ToyPrice({
       style={{
         background: c.soft,
         color: c.text,
-        boxShadow: `inset 0 -2px 0 ${c.main}55`,
+        boxShadow: `inset 0 0 0 1px ${c.main}40`,
       }}
     >
       {prefix}

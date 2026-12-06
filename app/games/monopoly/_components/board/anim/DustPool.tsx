@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { frameBudget } from "./frameBudget";
 
 /**
  * Bụi khi chạm đất — bể hạt dùng lại (object pool, 40 hạt, 1 InstancedMesh):
@@ -32,6 +33,7 @@ export function emitDust(x: number, y: number, z: number, scale = 1, count = 4) 
     p.t = 0;
   }
   dirty = true;
+  frameBudget.boost(500);
 }
 
 export default function DustPool() {

@@ -4,7 +4,6 @@ import { useAppSelector } from "@/redux/hooks";
 import type { AIMessage } from "@/redux/features/aiSlice";
 import type { Attachment, Message } from "@/types/chat";
 import UserAvatar from "@/components/ui/UserAvatar";
-import DongSonDrum from "@/components/ui/DongSonDrum";
 import { Bot, Download, FileText, Users, X } from "lucide-react";
 import { mediaUrl } from "@/lib/mediaUrl";
 import SharedImages from "./SharedImages";
@@ -55,11 +54,10 @@ export default function RightSidebar({
   const content = (
     <div className="flex h-full flex-col overflow-y-auto p-5">
       {/* Hồ sơ */}
-      <div className="relative flex flex-col items-center overflow-hidden rounded-3xl border border-[#f4b942]/15 bg-linear-to-b from-[#c81d25]/15 to-transparent px-4 pb-5 pt-6 text-center">
-        <DongSonDrum className="absolute -top-16 h-56 w-56 text-[#f4b942]/10" />
+      <div className="flex flex-col items-center px-4 pb-5 pt-4 text-center">
         {isAI ? (
-          <div className="relative flex h-20 w-20 items-center justify-center rounded-3xl bg-linear-to-br from-[#0f766e] to-[#2dd4bf] shadow-[0_0_24px_rgba(45,212,191,0.45)]">
-            <Bot className="h-10 w-10" />
+          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-ai-solid text-white">
+            <Bot className="h-10 w-10" aria-hidden />
           </div>
         ) : (
           <UserAvatar
@@ -74,8 +72,8 @@ export default function RightSidebar({
             className="relative"
           />
         )}
-        <h3 className="relative mt-3 text-lg font-extrabold">{title || "—"}</h3>
-        <p className="relative text-sm text-slate-400">
+        <h3 className="mt-3 text-lg font-semibold">{title || "—"}</h3>
+        <p className="text-sm text-fg-muted">
           {isAI
             ? "Trợ lý AI · luôn sẵn sàng"
             : selectedConversation?.isGroup
@@ -89,16 +87,16 @@ export default function RightSidebar({
 
       {/* Thành viên nhóm */}
       {!isAI && selectedConversation?.isGroup && (
-        <section className="mt-6">
-          <h4 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-400">
-            <Users className="h-4 w-4 text-[#ffd166]" />
+        <section className="mt-4 border-t border-line pt-5">
+          <h4 className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-fg-subtle">
+            <Users className="h-4 w-4" aria-hidden />
             Thành viên
           </h4>
           <div className="space-y-2">
             {selectedConversation.participants?.map((p) => (
               <div
                 key={p._id}
-                className="flex items-center gap-3 rounded-2xl bg-white/[0.03] p-2"
+                className="flex items-center gap-3 rounded-2xl bg-surface-2 p-2"
               >
                 <UserAvatar
                   name={p.name}
@@ -109,7 +107,7 @@ export default function RightSidebar({
                 <span className="truncate text-sm font-semibold">
                   {p.name}
                   {p._id === user?._id && (
-                    <span className="ml-1 text-xs text-slate-500">(bạn)</span>
+                    <span className="ml-1 text-xs text-fg-muted">(bạn)</span>
                   )}
                 </span>
               </div>
@@ -129,11 +127,11 @@ export default function RightSidebar({
 
       {/* Tệp */}
       {!isAI && (
-        <section className="mt-6">
-          <h4 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-400">
-            <FileText className="h-4 w-4 text-[#ffd166]" />
+        <section className="mt-4 border-t border-line pt-5">
+          <h4 className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-fg-subtle">
+            <FileText className="h-4 w-4" aria-hidden />
             Tệp
-            <span className="ml-auto text-xs font-semibold normal-case tracking-normal text-slate-500">
+            <span className="ml-auto text-xs font-semibold normal-case tracking-normal text-fg-muted">
               {files.length}
             </span>
           </h4>
@@ -145,21 +143,21 @@ export default function RightSidebar({
                   href={mediaUrl(f.url)}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center gap-3 rounded-2xl bg-white/[0.03] p-3 transition hover:bg-white/[0.07]"
+                  className="flex items-center gap-3 rounded-2xl bg-surface-2 p-3 transition hover:bg-surface-3"
                 >
-                  <FileText className="h-5 w-5 shrink-0 text-[#ffd166]" />
+                  <FileText className="h-5 w-5 shrink-0 text-accent" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{f.name}</p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-fg-muted">
                       {formatSize(f.size)}
                     </p>
                   </div>
-                  <Download className="h-4 w-4 shrink-0 text-slate-400" />
+                  <Download className="h-4 w-4 shrink-0 text-fg-muted" />
                 </a>
               ))}
             </div>
           ) : (
-            <p className="rounded-2xl border border-dashed border-white/10 py-5 text-center text-xs text-slate-500">
+            <p className="rounded-2xl border border-dashed border-line py-5 text-center text-xs text-fg-muted">
               Chưa có tệp nào
             </p>
           )}
@@ -167,7 +165,7 @@ export default function RightSidebar({
       )}
 
       {isAI && (
-        <p className="mt-6 rounded-2xl bg-white/[0.03] p-4 text-sm leading-relaxed text-slate-400">
+        <p className="mt-6 rounded-2xl bg-surface-2 p-4 text-sm leading-relaxed text-fg-muted">
           Gemini AI có thể trả lời câu hỏi, giải thích kiến thức, gợi ý ý tưởng
           và trò chuyện bằng tiếng Việt.
         </p>
@@ -175,10 +173,13 @@ export default function RightSidebar({
     </div>
   );
 
+  // Chưa chọn cuộc trò chuyện: không hiện cột thông tin rỗng ("?" / "—")
+  if (!isAI && !selectedConversation) return null;
+
   return (
     <>
       {/* Màn hình lớn: cột cố định */}
-      <aside className="hidden w-[320px] shrink-0 border-l border-white/10 bg-[#11132a]/80 backdrop-blur-md xl:block">
+      <aside className="hidden w-[320px] shrink-0 overflow-hidden rounded-2xl border border-line/70 bg-surface shadow-soft xl:block">
         {content}
       </aside>
 
@@ -186,13 +187,14 @@ export default function RightSidebar({
       <div
         className={`fixed inset-0 z-50 xl:hidden ${open ? "" : "pointer-events-none"}`}
         aria-hidden={!open}
+        inert={!open}
       >
         <div
           onClick={onClose}
-          className={`absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity ${open ? "opacity-100" : "opacity-0"}`}
+          className={`absolute inset-0 bg-overlay backdrop-blur-sm transition-opacity ${open ? "opacity-100" : "opacity-0"}`}
         />
         <aside
-          className={`absolute right-0 top-0 h-full w-[88%] max-w-sm border-l border-[#f4b942]/20 bg-[#11132a] shadow-2xl transition-transform duration-300 ${
+          className={`absolute right-0 top-0 h-full w-[88%] max-w-sm border-l border-line bg-surface shadow-pop transition-transform duration-300 ${
             open ? "translate-x-0" : "translate-x-full"
           }`}
         >
@@ -200,7 +202,7 @@ export default function RightSidebar({
             type="button"
             onClick={onClose}
             aria-label="Đóng thông tin"
-            className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-xl bg-black/40 text-slate-200 hover:bg-white/10"
+            className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-xl text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
           >
             <X className="h-5 w-5" />
           </button>

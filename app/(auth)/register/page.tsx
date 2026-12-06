@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import BrandPanel, { BrandLogo } from "@/components/ui/BrandPanel";
 import IconInput from "@/components/ui/IconInput";
-import { ui } from "@/components/ui/styles";
+import { kit } from "@/components/ui/kit";
 
 const registerSchema = z
   .object({
@@ -64,26 +64,26 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className={`flex w-full overflow-hidden ${ui.card}`}>
+    <div className={`flex w-full overflow-hidden ${kit.card} shadow-pop`}>
       <BrandPanel
         title="Tham gia Chat Zone"
         subtitle="Tạo tài khoản miễn phí để nhắn tin, gọi voice và chơi game cùng bạn bè."
       />
 
-      <div className="flex flex-1 flex-col justify-center px-5 py-8 sm:px-10 sm:py-10">
-        <div className="mb-6 flex items-center gap-3 md:hidden">
-          <BrandLogo size={44} />
-          <span className={`text-2xl font-extrabold ${ui.goldText}`}>
+      <div className="flex flex-1 flex-col justify-center px-6 py-10 sm:px-12 sm:py-12">
+        <div className="mb-8 flex items-center gap-2.5 md:hidden">
+          <BrandLogo size={36} />
+          <span className="text-xl font-bold tracking-tight">
             Chat Zone
           </span>
         </div>
 
-        <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#f4b942]/80">
-          Đăng ký
-        </p>
-        <h2 className="mb-6 mt-1 text-2xl font-extrabold sm:text-3xl">
-          Tạo tài khoản mới ✨
+        <h2 className="text-2xl font-bold tracking-tight sm:text-[28px]">
+          Tạo tài khoản mới
         </h2>
+        <p className="mb-7 mt-1.5 text-[15px] text-fg-muted">
+          Miễn phí, chỉ mất chưa đến một phút.
+        </p>
 
         <form
           onSubmit={handleSubmit(onSubmit)}
@@ -131,7 +131,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={loading}
-            className={`${ui.btnPrimary} mt-2 w-full`}
+            className={`${kit.btnPrimary} mt-2 h-12 w-full text-[15px]`}
           >
             {loading ? (
               <Loader2 className="h-5 w-5 animate-spin" />
@@ -141,7 +141,7 @@ export default function RegisterPage() {
             {loading ? "Đang tạo tài khoản…" : "Đăng ký"}
           </button>
 
-          <p className="pt-2 text-center text-sm text-slate-400">
+          <p className="pt-2 text-center text-sm text-fg-muted">
             Đã có tài khoản?{" "}
             <button
               type="button"
@@ -150,7 +150,7 @@ export default function RegisterPage() {
                   authUrlWithRedirect("/login", readRedirectFromLocation()),
                 )
               }
-              className="font-bold text-[#ffd166] hover:underline"
+              className="rounded font-semibold text-accent hover:underline"
             >
               Đăng nhập
             </button>
