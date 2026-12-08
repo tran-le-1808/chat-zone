@@ -174,22 +174,33 @@ export function landSpring(tl: number) {
 /** scaleXZ để giữ thể tích khi scaleY = sy */
 export const volumeXZ = (sy: number) => 1 / Math.sqrt(sy);
 
-/** Khe đứng khi nhiều quân cùng ô — (ngang, sâu) theo đơn vị chiều rộng ô, (+sâu = xa camera) */
+/**
+ * Khe đứng khi nhiều quân cùng ô — (ngang, sâu) theo đơn vị chiều rộng ô, (+sâu = xa camera).
+ * Quân chibi cao nên xếp thành HÀNG NGANG so le (không ai đứng ngay sau lưng ai -> không bị che).
+ */
 export const SLOTS: Record<number, [number, number][]> = {
   1: [[0, 0]],
   2: [
-    [-0.22, 0],
-    [0.22, 0],
+    [-0.2, 0],
+    [0.2, 0],
   ],
   3: [
-    [-0.25, 0.1],
-    [0.25, 0.1],
-    [0, -0.18],
+    [-0.3, 0.1],
+    [0, -0.1],
+    [0.3, 0.1],
   ],
   4: [
-    [-0.25, 0.25],
-    [0.25, 0.25],
-    [-0.25, -0.25],
-    [0.25, -0.25],
+    [-0.36, 0.14],
+    [-0.12, -0.14],
+    [0.12, 0.14],
+    [0.36, -0.14],
   ],
+};
+
+/** Thu nhỏ quân khi đứng chung ô (để cả hàng vừa ô mà vẫn thấy rõ từng nhân vật) */
+export const CROWD_SCALE: Record<number, number> = {
+  1: 1,
+  2: 0.86,
+  3: 0.74,
+  4: 0.66,
 };

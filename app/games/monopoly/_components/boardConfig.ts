@@ -1,4 +1,4 @@
-import { TileData, TileType } from "@/types/game.types";
+import type { TileData, TileType } from "@/types/game.types";
 import { ECONOMY_BASE, roundMoney } from "../_context/economy";
 
 export const BOARD_TILES_CONFIG: {
@@ -152,9 +152,20 @@ export const BOARD_TILES_CONFIG: {
  * ván $20.000 -> giá đất / nhà / tiền thuê gấp đôi.
  */
 /** Độ cao mặt ô: ô thường 1.0×, ô đặc biệt thấp hơn chút (0.9×), ô góc cao hơn (1.6×) */
-const SPECIAL_FLAT: TileType[] = ["CHANCE", "FATE", "TAX", "MINIGAME", "XOCDIA"];
+const SPECIAL_FLAT: TileType[] = [
+  "CHANCE",
+  "FATE",
+  "TAX",
+  "MINIGAME",
+  "XOCDIA",
+];
 export function tileY(type: TileType): number {
-  if (type === "GO" || type === "JAIL" || type === "FESTIVAL" || type === "TRAVEL")
+  if (
+    type === "GO" ||
+    type === "JAIL" ||
+    type === "FESTIVAL" ||
+    type === "TRAVEL"
+  )
     return 0.56;
   if (SPECIAL_FLAT.includes(type)) return 0.36;
   return 0.4;

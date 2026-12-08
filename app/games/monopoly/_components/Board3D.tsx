@@ -26,7 +26,8 @@ import {
   RentDoubleEffects,
   getMonopolyGroups,
 } from "./board/MonopolyEffects";
-import CityCenter from "./board/CityCenter";
+import NewspaperCenter from "./board/NewspaperCenter";
+import type { Edition } from "../_lib/newspaper";
 import CameraRig from "./board/CameraRig";
 import { FrameDriver, frameBudget } from "./board/anim/frameBudget";
 import DustPool, { emitDust } from "./board/anim/DustPool";
@@ -36,17 +37,25 @@ import {
   playFlightLand,
   playStepLand,
 } from "./board/anim/stepSound";
-import { clearMoveHint, getMoveHint } from "./board/anim/moveBus";
-import { moveFxEnabled, prefersReducedMotion } from "./board/anim/animSettings";
+import { clearMoveHint, getMoveHint, setMoveHint } from "./board/anim/moveBus";
 import {
+  getMoveSpeed,
+  moveFxEnabled,
+  prefersReducedMotion,
+} from "./board/anim/animSettings";
+import {
+  CROWD_SCALE,
   SLOTS,
   T_STEP,
-  hopPose,
+  buildStepDurations,
   jitter,
   landSpring,
   volumeXZ,
 } from "./board/anim/stepTimeline";
 import { GoIcon3D, StationIcon3D } from "./board/SpecialIcons";
+import MergeStatic from "./board/MergeStatic";
+import { FestivalTileDecor } from "./board/FestivalDecor";
+import TableScene from "./board/TableScene";
 import { BOARD_COLORS } from "./board/theme";
 import {
   BOARD_CAMERA,
@@ -79,76 +88,11 @@ export interface Tile3DData {
   groupCode?: string;
 }
 
-// Hiệu ứng ô đang tổ chức Lễ Hội: KHUNG viền phát sáng + đốm lấp lánh.
-// Không phủ kín mặt ô để tên & giá tiền luôn đọc được.
-function FestivalTileGlow({ size }: { size: [number, number, number] }) {
-  const frameRef = useRef<THREE.Group>(null);
-  const sparkRef = useRef<THREE.Group>(null);
-  const w = size[0] - 0.12;
-  const d = size[2] - 0.12;
-  const t = 0.14;
-
-  useFrame(({ clock }) => {
-    const time = clock.elapsedTime;
-    frameRef.current?.children.forEach((c) => {
-      const m = (c as THREE.Mesh).material as THREE.MeshStandardMaterial;
-      m.emissiveIntensity = 1.1 + Math.sin(time * 4) * 0.5;
-    });
-    sparkRef.current?.children.forEach((c, i) => {
-      c.position.y = 0.25 + ((time * 0.6 + i * 0.37) % 1) * 0.9;
-      c.scale.setScalar(0.6 + Math.abs(Math.sin(time * 3 + i)) * 0.6);
-    });
-  });
-
-  const sparks = [
-    [-w / 2 + 0.2, -d / 2 + 0.2],
-    [w / 2 - 0.2, -d / 2 + 0.2],
-    [-w / 2 + 0.2, d / 2 - 0.2],
-    [w / 2 - 0.2, d / 2 - 0.2],
-    [0, -d / 2 + 0.15],
-    [0, d / 2 - 0.15],
-  ];
-
-  return (
-    <group position={[0, 0.06, 0]}>
-      <pointLight
-        position={[0, 0.8, 0]}
-        color="#facc15"
-        intensity={2.2}
-        distance={2.6}
-        decay={1.2}
-      />
-      <group ref={frameRef}>
-        {[
-          [0, -d / 2 + t / 2, w, t],
-          [0, d / 2 - t / 2, w, t],
-          [-w / 2 + t / 2, 0, t, d],
-          [w / 2 - t / 2, 0, t, d],
-        ].map(([x, z, fw, fd], i) => (
-          <mesh key={i} position={[x, 0.02, z]}>
-            <boxGeometry args={[fw, 0.05, fd]} />
-            <meshStandardMaterial
-              color="#ffd23f"
-              emissive="#ffb300"
-              emissiveIntensity={1.2}
-            />
-          </mesh>
-        ))}
-      </group>
-      <group ref={sparkRef}>
-        {sparks.map(([x, z], i) => (
-          <mesh key={i} position={[x, 0.3, z]}>
-            <octahedronGeometry args={[0.06, 0]} />
-            <meshBasicMaterial color="#fff3b0" />
-          </mesh>
-        ))}
-      </group>
-    </group>
-  );
-}
-
 /** Kích thước nhân vật trên bàn cờ */
-const PAWN_SCALE = 1.5;
+// nhân vật chibi hình người: to hơn để dễ nhìn trên bàn (vẫn vừa 4 quân / ô)
+const PAWN_SCALE = 1.9;
+/** độ rõ của quân không tới lượt */
+const DIM_FADE = 0.42;
 
 // ---- Nhảy từng ô ----
 /** Thời gian 1 cú nhảy sang ô kế (giây) – ngắn hơn khoảng cách giữa 2 bước trong GameContext */
@@ -206,9 +150,21 @@ function SmoothPawn({
   state,
   slot,
   color,
+  tileCount,
+  dim = false,
+  crowd = 1,
+  active = false,
 }: {
   playerId: number;
   tileId: number;
+  /** số ô trên bàn (để tự đi hết đường khi vị trí nhảy nhiều ô một lần) */
+  tileCount: number;
+  /** không tới lượt: làm mờ */
+  dim?: boolean;
+  /** số quân đứng chung ô (thu nhỏ để cả hàng vừa ô) */
+  crowd?: number;
+  /** đang tới lượt: hiện ghim trên đầu */
+  active?: boolean;
   getTilePos: (id: number) => [number, number, number];
   type: PawnType;
   state: PawnState;
@@ -219,12 +175,23 @@ function SmoothPawn({
   const groupRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);
   const planeRef = useRef<THREE.Group>(null);
+  const pinRef = useRef<THREE.Group>(null);
+  const activeRef = useRef(active);
+  useEffect(() => {
+    activeRef.current = active;
+  }, [active]);
   const discRef = useRef<THREE.Mesh>(null);
   const shadowRef = useRef<THREE.Mesh>(null);
   const puffRef = useRef<THREE.Mesh>(null);
   const stepRingRef = useRef<THREE.Mesh>(null);
 
   const shadowTex = useMemo(() => softShadowTexture(), []);
+  // Không tới lượt: mờ đi (đang đi / bay thì luôn rõ)
+  const fade = dim && !isStepping(state) && state !== "flying" ? DIM_FADE : 1;
+  const dimRef = useRef(dim);
+  useEffect(() => {
+    dimRef.current = fade < 1;
+  }, [fade]);
 
   // Toàn bộ trạng thái hoạt ảnh nằm trong một đối tượng (không gây render lại)
   const S = useRef<{
@@ -270,9 +237,9 @@ function SmoothPawn({
   });
 
   // Giá trị mới nhất cho vòng lặp (tránh dựng lại closure)
-  const latest = useRef({ tileId, state, slot, getTilePos });
+  const latest = useRef({ tileId, state, slot, getTilePos, crowd });
   useEffect(() => {
-    latest.current = { tileId, state, slot, getTilePos };
+    latest.current = { tileId, state, slot, getTilePos, crowd };
   });
 
   useFrame(({ clock }, delta) => {
@@ -284,8 +251,17 @@ function SmoothPawn({
       state: st,
       slot: sl,
       getTilePos: tilePosOf,
+      crowd: nCrowd,
     } = latest.current;
     const dt = Math.min(delta, 0.05);
+    // co giãn mượt khi số quân chung ô thay đổi
+    const wantScale = CROWD_SCALE[Math.min(4, Math.max(1, nCrowd))] ?? 1;
+    const cur = g.scale.x;
+    const nextScale =
+      Math.abs(wantScale - cur) < 1e-3
+        ? wantScale
+        : cur + (wantScale - cur) * (1 - Math.exp(-dt * 10));
+    if (nextScale !== cur) g.scale.setScalar(nextScale);
     const now = clock.elapsedTime;
     const flying = st === "flying";
     const stepping = isStepping(st);
@@ -299,7 +275,9 @@ function SmoothPawn({
       out: THREE.Vector3,
     ) => {
       const p = tilePosOf(id);
-      return standOffset(slotXY, s.off).add(out.set(p[0], p[1], p[2]));
+      // (trước đây kết quả cộng khe nằm trong vector tạm, `out` chỉ nhận tâm ô -> mọi quân chồng lên nhau)
+      standOffset(slotXY, s.off);
+      return out.set(p[0], p[1], p[2]).add(s.off);
     };
 
     if (!s.ready) {
@@ -309,11 +287,25 @@ function SmoothPawn({
 
     // ---- Phát hiện ô mới ----
     if (tile !== s.lastTile) {
+      const prevTile = s.lastTile;
       s.lastTile = tile;
       if (flying) {
         startHop("flight", tile, false);
       } else if (stepping || s.hop || s.queue.length) {
-        s.queue.push(tile);
+        // Vị trí mới có thể cách nhiều ô (logic chỉ báo đích một lần): tự đi qua từng ô giữa
+        const from = s.queue.length
+          ? s.queue[s.queue.length - 1]
+          : (s.hop?.tile ?? prevTile);
+        const n = tileCount > 0 ? (tile - from + tileCount) % tileCount : 1;
+        if (n >= 1 && n <= 12) {
+          if (!getMoveHint(playerId) && (!s.runActive || s.idx === 0) && !s.hop)
+            // máy khách không có nhịp của chủ phòng: tự tính cùng công thức
+            setMoveHint(
+              playerId,
+              buildStepDurations(n, playerId, 0, getMoveSpeed()),
+            );
+          for (let k = 1; k <= n; k++) s.queue.push((from + k) % tileCount);
+        } else s.queue.push(tile);
       } else {
         startHop("jump", tile, false); // dịch chuyển / bị bắt vào tù: cung dài, không đi qua các ô giữa
       }
@@ -336,7 +328,7 @@ function SmoothPawn({
     function startHop(kind: HopKind, id: number, _unused: boolean) {
       void _unused;
       const from = s.pos.clone();
-      const last = kind === "step" && st === "landing" && s.queue.length === 0;
+      const last = kind === "step" && s.queue.length === 0;
       let dur: number;
       let H: number;
       if (kind === "flight") {
@@ -359,10 +351,13 @@ function SmoothPawn({
           s.kObs = Math.min(1, Math.max(0.5, (now - s.lastStartT) / s.prevOwn));
         }
         dur = hint ?? own * s.kObs;
-        dur /= 1 + 0.5 * s.queue.length; // đang bị trễ -> bắt kịp
+        // chỉ bắt kịp khi bị trễ thật (không có nhịp sẵn mà hàng chờ dài)
+        if (hint === undefined)
+          dur /= 1 + 0.5 * Math.max(0, s.queue.length - 1);
         s.lastStartT = now;
         s.prevOwn = own;
-        H = HOP_BASE_HEIGHT * (last ? 1.1 : 1) * (1 + 0.05 * jh);
+        // đi liền mạch: nảy nhẹ mỗi ô, ô cuối nảy cao hơn chút
+        H = HOP_BASE_HEIGHT * (last ? 0.85 : 0.45) * (1 + 0.05 * jh);
         if (reduced) {
           dur = Math.min(dur, 0.12);
           H = 0;
@@ -396,7 +391,7 @@ function SmoothPawn({
     let lift = 0;
     let sy = 1;
     let pitch = 0;
-    let sink = 0;
+    const sink = 0;
     const hop = s.hop;
     s.sinceLand += dt;
     if (hop) {
@@ -408,13 +403,25 @@ function SmoothPawn({
           s.pos.lerpVectors(hop.from, hop.to, easeInOut(p));
           if (p >= 0.9 && !hop.fired) fireLand(hop);
         } else {
-          const pose = hopPose(hop.t, hop.dur, hop.H, PAWN_SCALE);
-          s.pos.lerpVectors(hop.from, hop.to, pose.u);
-          lift = pose.lift;
-          pitch = pose.pitch;
-          sink = pose.sink;
-          sy = pose.landed ? 1 : pose.sy;
-          if (pose.landed && !hop.fired) fireLand(hop);
+          // Lướt liền mạch: tốc độ ngang không đổi giữa các ô (chỉ tăng tốc ở ô đầu,
+          // giảm tốc ở ô cuối), nảy nhẹ theo từng ô, người hơi chúi về trước khi đi.
+          const p = Math.min(1, hop.t / hop.dur);
+          const first = hop.idx === 0;
+          const q = 1 - p;
+          const u =
+            first && hop.last
+              ? easeInOut(p)
+              : first
+                ? p * p * (2 - p)
+                : hop.last
+                  ? 1 - q * q * (2 - q)
+                  : p;
+          s.pos.lerpVectors(hop.from, hop.to, u);
+          const arc = 4 * p * q;
+          lift = hop.H * arc;
+          sy = 1 + 0.07 * arc;
+          pitch = 0.14 * (first ? Math.min(1, p * 2) : 1) * (hop.last ? q : 1);
+          if (p >= 1 && !hop.fired) fireLand(hop);
         }
       } else {
         const p = Math.min(1, hop.t / hop.dur);
@@ -438,10 +445,15 @@ function SmoothPawn({
         }
       }
       if (hop.t >= hop.dur) {
+        const over = Math.min(hop.t - hop.dur, 0.05);
         s.pos.copy(hop.to);
         s.hop = null;
         if (hop.last) s.puffT = 0;
-        if (s.queue.length) startHop("step", s.queue.shift() as number, false);
+        if (s.queue.length) {
+          startHop("step", s.queue.shift() as number, false);
+          // giữ phần thời gian dư sang bước kế: không khựng ở mỗi ô
+          if (s.hop) (s.hop as Hop).t = over;
+        }
       }
     } else {
       // Đứng yên: trượt mượt (lò xo ~180 ms) sang khe mới khi có quân khác tới / đi
@@ -452,7 +464,8 @@ function SmoothPawn({
 
     function fireLand(h: Hop) {
       h.fired = true;
-      s.sinceLand = 0;
+      // lò xo nhún chỉ khi dừng hẳn (đi giữa đường thì lướt tiếp, không rung)
+      if (h.kind !== "step" || h.last) s.sinceLand = 0;
       const strong = h.last;
       if (fx && h.kind !== "flight") {
         tileFx.land(h.tile, now, strong);
@@ -488,6 +501,32 @@ function SmoothPawn({
       bodyRef.current.rotation.set(pitch, s.yaw, 0);
     }
 
+    // Ghim lượt chơi trên đầu: nảy lên xuống + xoay chậm; hiện / ẩn bằng phóng to / thu nhỏ
+    if (pinRef.current) {
+      const pin = pinRef.current;
+      // vừa tới lượt: bắt đầu đếm 2 giây hiện ghim
+      const act = activeRef.current;
+      if (act && !pin.userData.wasActive) pin.userData.shownAt = now;
+      pin.userData.wasActive = act;
+      const fresh = now - (pin.userData.shownAt ?? -99) < PIN_SHOW_S;
+      const want = act && fresh && mix < 0.5 ? 1 : 0;
+      const cur = pin.userData.k ?? 0;
+      const k =
+        Math.abs(want - cur) < 0.01
+          ? want
+          : cur + (want - cur) * (1 - Math.exp(-dt * 9));
+      pin.userData.k = k;
+      pin.visible = k > 0.01;
+      if (pin.visible) {
+        // nảy nhẹ khi xuất hiện (vượt quá 1 rồi về)
+        const pop = want ? 1 + Math.sin(Math.min(1, k) * Math.PI) * 0.25 : 1;
+        // giữ cỡ ghim cố định kể cả khi quân thu nhỏ vì đứng chung ô
+        pin.scale.setScalar((k * pop * PIN_SIZE) / Math.max(0.3, g.scale.x));
+        pin.position.y = PIN_Y + Math.sin(clock.elapsedTime * 3) * 0.12 - sink;
+        pin.rotation.y += dt * 1.8;
+      }
+    }
+
     if (planeRef.current) {
       const pl = planeRef.current;
       pl.visible = mix > 0.02;
@@ -517,7 +556,9 @@ function SmoothPawn({
     if (discRef.current) {
       discRef.current.position.y = 0.035 - lift;
       const m = discRef.current.material as THREE.MeshBasicMaterial;
-      m.opacity = 0.45 + Math.sin(clock.elapsedTime * 3) * 0.12;
+      m.opacity =
+        (0.45 + Math.sin(clock.elapsedTime * 3) * 0.12) *
+        (dimRef.current ? 0.4 : 1);
     }
 
     // Vòng sáng mỗi lần chạm đất
@@ -616,9 +657,25 @@ function SmoothPawn({
       {/* Nhân vật to hơn để dễ nhìn từ góc camera của bàn cờ.
           Cú nhảy & co giãn do SmoothPawn điều khiển (bodyRef). */}
       <group ref={bodyRef}>
-        <Pawn3D type={type} state={state} scale={PAWN_SCALE} />
+        {/* Bệ ghim đồng thau (đai màu người chơi): bộ quân trông như một bộ sưu tập đồng bộ */}
+        <MergeStatic isolate fade={fade} version={color}>
+          <PinPedestal color={color} />
+        </MergeStatic>
+        <group position={[0, PEDESTAL_H, 0]}>
+          <Pawn3D
+            type={type}
+            state={state}
+            scale={PAWN_SCALE}
+            color={color}
+            fade={fade}
+          />
+        </group>
       </group>
       {/* Máy bay chở nhân vật khi đi Du lịch */}
+      {/* Ghim "đến lượt" trên đầu nhân vật */}
+      <group ref={pinRef} visible={false} position={[0, PIN_Y, 0]}>
+        <TurnPin color={color} />
+      </group>
       <group ref={planeRef} visible={false}>
         <ToyPlane color={color} />
       </group>
@@ -628,6 +685,73 @@ function SmoothPawn({
 
 /** Texture bóng mềm (gradient tròn) — tạo một lần */
 let _shadowTex: THREE.CanvasTexture | null = null;
+/** Chiều cao bệ ghim dưới chân quân cờ */
+const PEDESTAL_H = 0.24;
+/** độ cao ghim lượt chơi: trên đỉnh đầu nhân vật (cao ~1.2 × PAWN_SCALE) */
+const PIN_Y = PEDESTAL_H + 1.25 * PAWN_SCALE + 0.6;
+/** ghim to (dễ thấy) */
+const PIN_SIZE = 2.6;
+/** ghim chỉ hiện vài giây đầu lượt để báo "đến lượt ai" rồi tự ẩn */
+const PIN_SHOW_S = 2;
+
+/** Ghim bản đồ màu người chơi (đầu tròn có chấm trắng, mũi nhọn chỉ xuống) */
+const TurnPin = memo(function TurnPin({ color }: { color: string }) {
+  return (
+    <group>
+      <mesh position={[0, 0.42, 0]} scale={[1, 1, 0.55]}>
+        <sphereGeometry args={[0.3, 20, 16]} />
+        <meshStandardMaterial
+          color={color}
+          emissive={color}
+          emissiveIntensity={0.35}
+          roughness={0.35}
+        />
+      </mesh>
+      <mesh
+        position={[0, 0.14, 0]}
+        rotation={[Math.PI, 0, 0]}
+        scale={[1, 1, 0.55]}
+      >
+        <coneGeometry args={[0.2, 0.46, 20]} />
+        <meshStandardMaterial
+          color={color}
+          emissive={color}
+          emissiveIntensity={0.35}
+          roughness={0.35}
+        />
+      </mesh>
+      {/* chấm trắng xuyên hai mặt */}
+      <mesh position={[0, 0.44, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.12, 0.12, 0.36, 18]} />
+        <meshBasicMaterial color="#ffffff" />
+      </mesh>
+    </group>
+  );
+});
+const brassMat = new THREE.MeshStandardMaterial({
+  color: "#c9a24a",
+  metalness: 0.7,
+  roughness: 0.3,
+});
+
+/** Bệ ghim: đáy đồng, đai màu người chơi, mặt trên đồng */
+const PinPedestal = memo(function PinPedestal({ color }: { color: string }) {
+  return (
+    <group>
+      <mesh position={[0, 0.05, 0]} material={brassMat} castShadow>
+        <cylinderGeometry args={[0.6, 0.68, 0.1, 24]} />
+      </mesh>
+      <mesh position={[0, 0.125, 0]}>
+        <cylinderGeometry args={[0.6, 0.6, 0.06, 24]} />
+        <meshStandardMaterial color={color} roughness={0.45} />
+      </mesh>
+      <mesh position={[0, 0.19, 0]} material={brassMat}>
+        <cylinderGeometry args={[0.5, 0.57, 0.08, 24]} />
+      </mesh>
+    </group>
+  );
+});
+
 function softShadowTexture() {
   if (_shadowTex) return _shadowTex;
   const c = document.createElement("canvas");
@@ -845,6 +969,8 @@ interface Monopoly3DSceneProps {
   fitMode?: BoardFitMode;
   /** Người chơi mà camera tự theo (lượt hiện tại) */
   focusPlayerId?: number;
+  /** Số báo "Nhật báo Tỷ Phú" in giữa bàn */
+  edition?: Edition | null;
 }
 
 function TravelSelectableTile({
@@ -947,7 +1073,10 @@ const SmoothPawnMemo = memo(
     a.state === b.state &&
     a.color === b.color &&
     a.slot[0] === b.slot[0] &&
-    a.slot[1] === b.slot[1],
+    a.slot[1] === b.slot[1] &&
+    a.dim === b.dim &&
+    a.active === b.active &&
+    a.crowd === b.crowd,
 );
 
 const BoardTile = memo(function BoardTile({
@@ -1014,58 +1143,63 @@ const BoardTile = memo(function BoardTile({
       ref={registerFx}
       onClick={handleClick}
     >
-      <Tile3D tile={tile} isMonopoly={isMono} />
-
       {/* Đủ bộ màu: dải màu phát sáng + huy hiệu x2 */}
       {isMono && <MonopolyMarker tile={tile} />}
 
       {/* HIỆU ỨNG TỔ CHỨC LỄ HỘI: Hào quang phát sáng bao quanh ô đất */}
-      {tile.isFestival && <FestivalTileGlow size={tile.size} />}
+      {tile.isFestival && <FestivalTileDecor size={tile.size} />}
 
       {isTravelSelecting && (
         <TravelSelectableTile tile={tile} onSelect={handleSelect} />
       )}
 
-      {/* Ô góc */}
-      {tile.type === "GO" && <GoIcon3D />}
-      {tile.type === "JAIL" && <JailIcon />}
-      {tile.type === "FESTIVAL" && <FestivalIcon />}
-      {tile.type === "TRAVEL" && <TravelIcon />}
+      {/* Thân ô + biểu tượng đứng yên: gộp thành vài khối (ít lệnh vẽ) */}
+      <MergeStatic
+        version={`${tile.ownerId ?? ""}|${tile.ownerColor ?? ""}|${tile.color}|${isMono}`}
+      >
+        <Tile3D tile={tile} isMonopoly={isMono} />
 
-      {/* Ô đặc biệt trên cạnh */}
-      {tile.type === "CHANCE" && (
-        <group position={iconPos} scale={1.3}>
-          <ChanceIcon />
-        </group>
-      )}
-      {tile.type === "FATE" && (
-        <group position={iconPos} scale={1.3}>
-          <FateIcon />
-        </group>
-      )}
-      {tile.type === "MINIGAME" && (
-        <group position={iconPos} scale={1.3}>
-          <RpsIcon />
-        </group>
-      )}
-      {tile.type === "XOCDIA" && (
-        <group position={iconPos} scale={1.3}>
-          <XocDiaIcon />
-        </group>
-      )}
-      {tile.type === "TAX" && (
-        <group position={iconPos} scale={1.3}>
-          <TaxIcon />
-        </group>
-      )}
-      {tile.type === "STATION" && (
-        <group
-          position={band}
-          rotation={[0, layout.band[0] !== 0 ? Math.PI / 2 : 0, 0]}
-        >
-          <StationIcon3D color={tile.ownerColor} />
-        </group>
-      )}
+        {/* Ô góc */}
+        {tile.type === "GO" && <GoIcon3D />}
+        {tile.type === "JAIL" && <JailIcon />}
+        {tile.type === "FESTIVAL" && <FestivalIcon />}
+        {tile.type === "TRAVEL" && <TravelIcon />}
+
+        {/* Ô đặc biệt trên cạnh */}
+        {tile.type === "CHANCE" && (
+          <group position={iconPos} scale={1.3}>
+            <ChanceIcon />
+          </group>
+        )}
+        {tile.type === "FATE" && (
+          <group position={iconPos} scale={1.3}>
+            <FateIcon />
+          </group>
+        )}
+        {tile.type === "MINIGAME" && (
+          <group position={iconPos} scale={1.3}>
+            <RpsIcon />
+          </group>
+        )}
+        {tile.type === "XOCDIA" && (
+          <group position={iconPos} scale={1.3}>
+            <XocDiaIcon />
+          </group>
+        )}
+        {tile.type === "TAX" && (
+          <group position={iconPos} scale={1.3}>
+            <TaxIcon />
+          </group>
+        )}
+        {tile.type === "STATION" && (
+          <group
+            position={band}
+            rotation={[0, layout.band[0] !== 0 ? Math.PI / 2 : 0, 0]}
+          >
+            <StationIcon3D color={tile.ownerColor} />
+          </group>
+        )}
+      </MergeStatic>
 
       {/* Cờ / nhà trên dải màu */}
       {isOnlyLandOwned && (
@@ -1108,6 +1242,7 @@ function Monopoly3DScene({
   onTileInfo,
   fitMode = "fillWidth",
   focusPlayerId,
+  edition = null,
 }: Monopoly3DSceneProps) {
   const isCompact = useIsCompact();
   // Vị trí ô theo id (cho hoạt ảnh nhảy từng ô)
@@ -1129,16 +1264,19 @@ function Monopoly3DScene({
       stationary.set(p.tileIndex, arr);
     }
     const out = new Map<number, [number, number]>();
+    const crowd = new Map<number, number>();
     for (const p of alive) {
       const group = stationary.get(p.tileIndex) ?? [];
       if (pawnStates[p.id] === "moving") {
         out.set(p.id, group.length ? [0, -0.42] : [0, 0]);
+        crowd.set(p.id, 1);
         continue;
       }
       const slots = SLOTS[Math.min(4, Math.max(1, group.length))];
       out.set(p.id, slots[Math.max(0, group.indexOf(p.id))] ?? [0, 0]);
+      crowd.set(p.id, group.length);
     }
-    return out;
+    return { slots: out, crowd };
   }, [players, pawnStates]);
   // Điểm camera cần giữ trong khung: ô quân cờ đang chơi (ưu tiên quân đang di chuyển)
   // và các ô phía trước (6 ô) -> lấy điểm giữa
@@ -1187,36 +1325,23 @@ function Monopoly3DScene({
       // Không tone-mapping: màu tươi sáng kiểu đồ chơi
       flat
     >
-      <color attach="background" args={[BOARD_COLORS.backdrop]} />
-      <hemisphereLight args={["#e8f6ff", "#6f9a5a", 0.9]} />
-      <ambientLight intensity={0.55} />
-      <directionalLight
-        position={[14, 28, 18]}
-        intensity={1.7}
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
-        shadow-camera-left={-20}
-        shadow-camera-right={20}
-        shadow-camera-top={20}
-        shadow-camera-bottom={-20}
-        shadow-camera-near={1}
-        shadow-camera-far={80}
-        shadow-bias={-0.0005}
-      />
+      {/* Phòng đèn nến: bàn gỗ, đèn ấm, đạo cụ quanh bàn */}
+      <TableScene rich={!isCompact} />
       <FrameDriver active={anyPawnMoving} />
       <TileFxDriver />
       <DustPool />
       <CameraRig mode={fitMode} focus={focus} />
       {/* Đế bàn cờ + viền vàng */}
-      <mesh position={[0, -0.46, 0]} receiveShadow castShadow>
-        <boxGeometry args={[28.6, 0.8, 28.6]} />
-        <meshStandardMaterial color={BOARD_COLORS.slab} roughness={0.5} />
-      </mesh>
-      <GoldTrim half={13.95} y={-0.03} />
-      <GoldTrim half={9.3} y={-0.03} t={0.12} />
-      {/* Thành phố trung tâm */}
-      <CityCenter />
+      <MergeStatic>
+        <mesh position={[0, -0.46, 0]} receiveShadow castShadow>
+          <boxGeometry args={[28.6, 0.8, 28.6]} />
+          <meshStandardMaterial color={BOARD_COLORS.slab} roughness={0.5} />
+        </mesh>
+        <GoldTrim half={13.95} y={-0.03} />
+        <GoldTrim half={9.3} y={-0.03} t={0.12} />
+      </MergeStatic>
+      {/* Giữa bàn: nền nỉ + tờ "Nhật báo Tỷ Phú" */}
+      <NewspaperCenter edition={edition} />
       {tiles.map((tile) => (
         <BoardTile
           key={tile.id}
@@ -1249,8 +1374,12 @@ function Monopoly3DScene({
             getTilePos={getTilePos}
             type={p.type}
             state={pawnStates[p.id] || "idle"}
-            slot={pawnSlots.get(p.id) ?? [0, 0]}
+            slot={pawnSlots.slots.get(p.id) ?? [0, 0]}
+            crowd={pawnSlots.crowd.get(p.id) ?? 1}
             color={p.color}
+            tileCount={tiles.length}
+            dim={focusPlayerId !== undefined && p.id !== focusPlayerId}
+            active={p.id === focusPlayerId}
           />
         ))}
     </Canvas>

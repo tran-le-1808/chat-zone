@@ -1,3 +1,4 @@
+import type { SkillId } from "@/app/games/monopoly/_lib/skills";
 import { PawnType, PawnState } from "@/app/games/monopoly/_components/Pawn3D";
 
 export type { PawnState, PawnType };
@@ -21,6 +22,12 @@ export interface Player {
   avatar?: string;
   /** Quân do máy điều khiển (bot) — có giá trị là độ khó */
   botLevel?: "easy" | "normal" | "hard";
+  /** Kỹ năng đã chọn (lượt 0, 10, 20) */
+  skills?: SkillId[];
+  /** Bùa hộ mệnh (thẻ Cơ hội / Khí vận): mỗi bùa chặn 1 lần bị phá nhà */
+  shield?: number;
+  /** Số lượt đã đi xong (đếm riêng từng người, để biết mốc chọn kỹ năng) */
+  turns?: number;
 }
 
 export type TileType =
@@ -66,7 +73,7 @@ export interface TileData {
 export const INITIAL_PLAYERS: Player[] = [
   {
     id: 0,
-    name: "Rồng Ngọc",
+    name: "Giáp Ngọc",
     type: "dragon",
     color: "#00f0ff",
     tileIndex: 0,
@@ -80,7 +87,7 @@ export const INITIAL_PLAYERS: Player[] = [
   },
   {
     id: 1,
-    name: "Thỏ Bông",
+    name: "Hồng Phong",
     type: "bunny",
     color: "#ff007f",
     tileIndex: 0,
@@ -94,7 +101,7 @@ export const INITIAL_PLAYERS: Player[] = [
   },
   {
     id: 2,
-    name: "Mèo Mộng",
+    name: "Lôi Vương",
     type: "cat",
     color: "#a855f7",
     tileIndex: 0,
@@ -108,7 +115,7 @@ export const INITIAL_PLAYERS: Player[] = [
   },
   {
     id: 3,
-    name: "Sư Tử Vàng",
+    name: "Kim Thuẫn",
     type: "lion",
     color: "#eab308",
     tileIndex: 0,

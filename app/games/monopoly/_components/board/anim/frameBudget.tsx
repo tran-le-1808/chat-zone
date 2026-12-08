@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 
 /**
  * NGÂN SÁCH KHUNG HÌNH — chống nóng máy.
@@ -36,6 +36,13 @@ export function FrameDriver({ active }: { active: boolean }) {
     activeRef.current = active;
     if (active) invalidate();
   }, [active, invalidate]);
+
+  // Đang chuyển động: xin khung kế ngay TRONG vòng vẽ của R3F để vòng không dừng.
+  // (Chỉ gọi từ rAF bên ngoài thì vòng R3F dừng sau mỗi khung rồi mới khởi động lại ở khung
+  // sau => thực tế chỉ vẽ 30 khung/giây, quân đi bị giật.)
+  useFrame(() => {
+    if (activeRef.current || frameBudget.isBoosted()) invalidate();
+  });
 
   useEffect(() => {
     let raf = 0;

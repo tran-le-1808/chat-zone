@@ -52,10 +52,10 @@ import {
  */
 
 const PAWN_EMOJI: Record<PawnType, string> = {
-  dragon: "🐲",
-  bunny: "🐰",
-  cat: "🐱",
-  lion: "🦁",
+  dragon: "🦾",
+  bunny: "🥷",
+  cat: "⚡",
+  lion: "🛡️",
 };
 
 const SPECIAL_ICON: Record<string, LucideIcon> = {
@@ -190,9 +190,9 @@ const TileView = memo(function TileView({
 
   const face = buyable
     ? ownerColor
-      ? `color-mix(in srgb, ${ownerColor} 16%, #ffffff)`
-      : "#ffffff"
-    : (special?.base ?? "#ffffff");
+      ? `color-mix(in srgb, ${ownerColor} 16%, #fbf3dd)`
+      : "#fbf3dd"
+    : (special?.base ?? "#fbf3dd");
 
   return (
     <button
@@ -294,17 +294,20 @@ const TileView = memo(function TileView({
           </span>
         )}
 
-        {/* Lễ hội: viền vàng phát sáng */}
+        {/* Lễ hội: viền đỏ – vàng (tĩnh) + lồng đèn */}
         {tile.isFestival && (
           <>
             <span
               aria-hidden
               className="b2-festival pointer-events-none absolute inset-0 rounded-[8px]"
             />
-            <PartyPopper
-              className="absolute left-[3px] top-[3px] h-[1em] w-[1em] text-amber-500"
+            <span
               aria-hidden
-            />
+              className="absolute left-[3px] top-[2px] text-[0.95em] leading-none drop-shadow-sm"
+              title="Đang tổ chức lễ hội"
+            >
+              🏮
+            </span>
           </>
         )}
 
@@ -878,10 +881,10 @@ function Board2D({
     >
       <style>{`
         @keyframes b2-pulse { 0%,100% { opacity: .25 } 50% { opacity: 1 } }
-        .b2-festival { box-shadow: inset 0 0 0 2px #f59e0b, inset 0 0 12px 2px rgba(251,191,36,.7); animation: b2-pulse 1.4s ease-in-out infinite; will-change: opacity; }
+        .b2-festival { box-shadow: inset 0 0 0 2px #e7b53c, inset 0 0 0 4px #c8372d, inset 0 0 10px 3px rgba(231,181,60,.35); }
         .b2-pick { box-shadow: inset 0 0 0 2px #0ea5e9; background: rgba(14,165,233,.14); animation: b2-pulse 1s ease-in-out infinite; will-change: opacity; }
         .b2-active::after { content: ""; position: absolute; inset: -5px; border-radius: 9999px; border: 2.5px solid var(--pc); animation: b2-pulse 1.2s ease-in-out infinite; will-change: opacity; }
-        @media (prefers-reduced-motion: reduce) { .b2-festival, .b2-pick, .b2-active::after { animation: none; opacity: .8; } }
+        @media (prefers-reduced-motion: reduce) { .b2-pick, .b2-active::after { animation: none; opacity: .8; } }
       `}</style>
       {W > 0 && H > 0 && (
         <div

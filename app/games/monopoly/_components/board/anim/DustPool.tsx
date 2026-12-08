@@ -13,22 +13,43 @@ const MAX = 40;
 const LIFE = 0.3;
 
 interface P {
-  x: number; y: number; z: number;
-  vx: number; vy: number; vz: number;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
   t: number; // tuổi; >= LIFE = chết
 }
-const pool: P[] = Array.from({ length: MAX }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: LIFE }));
+const pool: P[] = Array.from({ length: MAX }, () => ({
+  x: 0,
+  y: 0,
+  z: 0,
+  vx: 0,
+  vy: 0,
+  vz: 0,
+  t: LIFE,
+}));
 let cursor = 0;
 let dirty = false;
 
 /** Bật bụi tại (x,y,z) — `scale` ~ chiều cao nhân vật */
-export function emitDust(x: number, y: number, z: number, scale = 1, count = 4) {
+export function emitDust(
+  x: number,
+  y: number,
+  z: number,
+  scale = 1,
+  count = 4,
+) {
   for (let i = 0; i < count; i++) {
     const p = pool[cursor++ % MAX];
     const a = (i / count) * Math.PI * 2 + Math.random() * 0.8;
     const sp = 0.9 + Math.random() * 0.6;
-    p.x = x; p.y = y + 0.04; p.z = z;
-    p.vx = Math.cos(a) * sp * scale; p.vz = Math.sin(a) * sp * scale;
+    p.x = x;
+    p.y = y + 0.04;
+    p.z = z;
+    p.vx = Math.cos(a) * sp * scale;
+    p.vz = Math.sin(a) * sp * scale;
     p.vy = (0.55 + Math.random() * 0.4) * scale;
     p.t = 0;
   }
@@ -57,8 +78,12 @@ export default function DustPool() {
       const p = pool[i];
       if (p.t < LIFE) {
         p.t += dt;
-        p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-        p.vy -= 2.2 * dt; p.vx *= 0.94; p.vz *= 0.94;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+        p.vy -= 2.2 * dt;
+        p.vx *= 0.94;
+        p.vz *= 0.94;
         const k = Math.max(0, 1 - p.t / LIFE);
         dummy.position.set(p.x, p.y, p.z);
         dummy.scale.setScalar((0.1 + 0.12 * (1 - k)) * (p.t < LIFE ? 1 : 0));
@@ -75,9 +100,18 @@ export default function DustPool() {
   });
 
   return (
-    <instancedMesh ref={ref} args={[undefined, undefined, MAX]} frustumCulled={false}>
+    <instancedMesh
+      ref={ref}
+      args={[undefined, undefined, MAX]}
+      frustumCulled={false}
+    >
       <sphereGeometry args={[1, 8, 6]} />
-      <meshBasicMaterial color="#f4ecd8" transparent opacity={0.7} depthWrite={false} />
+      <meshBasicMaterial
+        color="#f4ecd8"
+        transparent
+        opacity={0.7}
+        depthWrite={false}
+      />
     </instancedMesh>
   );
 }

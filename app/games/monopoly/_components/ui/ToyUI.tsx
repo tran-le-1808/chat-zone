@@ -1,42 +1,71 @@
 "use client";
 
 import React from "react";
-import localFont from "next/font/local";
+import { Lora, Playfair_Display } from "next/font/google";
 import { useIsPhoneLandscape } from "./useScreen";
 
 /**
- * Bộ giao diện "đồ chơi" dùng chung cho mọi modal trong game Cờ Tỷ Phú:
- * nền kem ấm, viền dày màu nhấn, góc bo lớn, nút bấm 3D kiểu kẹo, font Nunito tròn trịa.
- * Đồng bộ với phong cách bàn cờ "Đảo Tỷ Phú".
+ * Bộ giao diện GIẤY DA CỔ ĐIỂN dùng chung cho mọi modal trong game Cờ Tỷ Phú:
+ * nền giấy da có vân, viền kép nâu, huy hiệu đồng thau, nút sơn mài,
+ * tiêu đề chữ có chân (Playfair Display), nội dung chữ Lora — đều hỗ trợ tiếng Việt.
  */
 
-export const toyFont = localFont({
-  src: "../../../../../public/fonts/Nunito-ExtraBold.ttf",
-  weight: "800",
+/** Chữ nội dung (giữ tên cũ `toyFont` vì nhiều nơi đang dùng) */
+export const toyFont = Lora({
+  weight: ["500", "600", "700"],
+  subsets: ["latin", "vietnamese"],
+  display: "swap",
+});
+/** Chữ tiêu đề kiểu báo cổ */
+export const toyTitleFont = Playfair_Display({
+  weight: ["700", "800", "900"],
+  subsets: ["latin", "vietnamese"],
   display: "swap",
 });
 
-/** Bảng màu nhấn cho từng loại modal / nút */
+/** Màu giấy da + mực dùng chung */
+export const PARCHMENT = {
+  paper: "#f4e8cc",
+  paper2: "#ead9b0",
+  edge: "#b8925a",
+  ink: "#2b2118",
+  inkSoft: "#6b5a42",
+  brass: "#c9a24a",
+  brassDark: "#8a6a24",
+} as const;
+
+/** Nền giấy da: vân chéo rất mảnh + quầng tối ở mép (dùng làm `background`) */
+export const PAPER_BG = [
+  "radial-gradient(ellipse at 50% 40%, rgba(255,250,235,0.55), transparent 65%)",
+  "repeating-linear-gradient(135deg, rgba(120,90,40,0.035) 0 2px, transparent 2px 6px)",
+  `linear-gradient(180deg, ${PARCHMENT.paper} 0%, ${PARCHMENT.paper2} 100%)`,
+].join(",");
+
+/** Bảng màu nhấn (tông trầm cổ điển) cho từng loại modal / nút */
 export const TOY_COLORS = {
   orange: {
-    main: "#ff8a3d",
-    dark: "#d4621a",
-    soft: "#ffe1c2",
-    text: "#7a3300",
+    main: "#c8642a",
+    dark: "#8f3f14",
+    soft: "#f2d7b8",
+    text: "#5e2a0c",
   },
   purple: {
-    main: "#8b6cf0",
-    dark: "#5f43c4",
-    soft: "#e4dcff",
-    text: "#3b2580",
+    main: "#6d4f9a",
+    dark: "#46306b",
+    soft: "#e2d6ea",
+    text: "#33204f",
   },
-  pink: { main: "#ff5c9a", dark: "#d23a74", soft: "#ffd6e8", text: "#7d1640" },
-  green: { main: "#4fbf6b", dark: "#2f9148", soft: "#dff5c4", text: "#1f5a2d" },
-  blue: { main: "#3fa9f5", dark: "#1f7fc4", soft: "#d3edff", text: "#0d4470" },
-  gold: { main: "#ffc23d", dark: "#d99500", soft: "#fff1c2", text: "#6b4500" },
-  red: { main: "#ff5a4e", dark: "#cc362c", soft: "#ffd9d5", text: "#7a1610" },
-  gray: { main: "#c9cfdc", dark: "#9aa3b5", soft: "#eef1f6", text: "#3b4258" },
+  pink: { main: "#b0496d", dark: "#7a2a47", soft: "#f0d3d8", text: "#5a1a31" },
+  green: { main: "#4f7f45", dark: "#2f5428", soft: "#dbe4c0", text: "#22401c" },
+  blue: { main: "#2f6690", dark: "#1b4262", soft: "#d3dfe2", text: "#14324c" },
+  gold: { main: "#c9952e", dark: "#8a6216", soft: "#f3e2b0", text: "#5a3f0a" },
+  red: { main: "#a83a2e", dark: "#6e1f17", soft: "#f0cfc4", text: "#561510" },
+  gray: { main: "#9a8f7c", dark: "#6b6252", soft: "#e8dfcb", text: "#3d362b" },
 } as const;
+/** Bảng màu sảnh / phòng chờ (cùng tông giấy da) */
+export const LOBBY_COLORS = TOY_COLORS;
+/** Màu chữ / nền của modal (tông giấy da) */
+export const TONE = PARCHMENT;
 
 export type ToyColor = keyof typeof TOY_COLORS;
 
@@ -79,7 +108,11 @@ export function ToyOverlay({
   return (
     <div
       className={`${toyFont.className} toy-fade fixed inset-0 overflow-y-auto overscroll-contain`}
-      style={{ zIndex: z, background: "rgba(10, 12, 30, 0.58)" }}
+      style={{
+        zIndex: z,
+        background:
+          "radial-gradient(ellipse at center, rgba(30,18,8,0.45), rgba(12,7,3,0.72))",
+      }}
     >
       <ToyKeyframes />
       {/* Modal cao hơn màn hình (điện thoại xoay ngang...) thì cuộn được, vẫn căn giữa khi đủ chỗ */}
@@ -116,23 +149,29 @@ export function ToyPanel({
   const c = TOY_COLORS[color];
   const isLandscape = useIsPhoneLandscape();
 
-  // Thẻ trắng phẳng, dải màu nhấn nhạt ở đầu thẻ, bóng mềm (không còn viền dày + đế 3D)
+  // Tờ giấy da: viền nâu + đường viền trong (viền kép), mép tối nhẹ, bóng đổ ấm
   const panelStyle: React.CSSProperties = {
-    background: `linear-gradient(180deg, ${c.soft} 0px, #ffffff 132px)`,
-    border: "1px solid rgba(15,23,42,0.08)",
-    boxShadow: `0 28px 64px -18px rgba(8,10,30,0.6), 0 0 0 1px rgba(255,255,255,0.6) inset`,
-    color: "#1e2235",
+    background: PAPER_BG,
+    border: `1px solid ${PARCHMENT.edge}`,
+    boxShadow: [
+      `inset 0 0 0 4px ${PARCHMENT.paper}`,
+      `inset 0 0 0 5px rgba(138,98,40,0.45)`,
+      "inset 0 0 40px rgba(120,80,30,0.18)",
+      "0 30px 60px -20px rgba(10,6,2,0.75)",
+    ].join(","),
+    color: PARCHMENT.ink,
   };
+  // Huy hiệu đồng thau, vòng màu nhấn bên trong
   const badgeStyle: React.CSSProperties = {
-    background: `linear-gradient(145deg, ${c.main} 0%, ${c.dark} 100%)`,
-    border: "4px solid #ffffff",
-    boxShadow: `0 10px 24px -8px ${c.main}, 0 2px 6px rgba(15,23,42,0.18)`,
+    background: `radial-gradient(circle at 35% 30%, #f3dc9a 0%, ${PARCHMENT.brass} 45%, ${PARCHMENT.brassDark} 100%)`,
+    border: `3px solid ${c.main}`,
+    boxShadow: `0 0 0 2px ${PARCHMENT.brassDark}, 0 10px 20px -8px rgba(10,6,2,0.7), inset 0 2px 3px rgba(255,255,255,0.5)`,
   };
 
   if (isLandscape) {
     return (
       <div
-        className={`toy-pop relative flex w-full items-stretch gap-4 rounded-[24px] p-4 text-center ${className}`}
+        className={`toy-pop relative flex w-full items-stretch gap-4 rounded-[14px] p-4 text-center ${className}`}
         style={{ ...panelStyle, maxWidth: Math.max(maxWidth + 220, 600) }}
       >
         {(icon || title || subtitle) && (
@@ -147,14 +186,17 @@ export function ToyPanel({
             )}
             {title && (
               <h2
-                className="text-lg leading-tight tracking-wide"
+                className={`${toyTitleFont.className} text-lg font-extrabold leading-tight`}
                 style={{ color: c.text }}
               >
                 {title}
               </h2>
             )}
             {subtitle && (
-              <p className="mt-1 text-xs" style={{ color: "#64748b" }}>
+              <p
+                className="mt-1 text-xs italic"
+                style={{ color: PARCHMENT.inkSoft }}
+              >
                 {subtitle}
               </p>
             )}
@@ -167,7 +209,7 @@ export function ToyPanel({
 
   return (
     <div
-      className={`toy-pop relative w-full rounded-[28px] px-5 pb-5 text-center ${icon ? "pt-12" : "pt-6"} ${className}`}
+      className={`toy-pop relative w-full rounded-[14px] px-5 pb-5 text-center ${icon ? "pt-12" : "pt-6"} ${className}`}
       style={{ ...panelStyle, maxWidth }}
     >
       {icon && (
@@ -180,17 +222,18 @@ export function ToyPanel({
       )}
       {title && (
         <h2
-          className="text-2xl leading-tight tracking-wide"
+          className={`${toyTitleFont.className} text-2xl font-extrabold leading-tight`}
           style={{ color: c.text }}
         >
           {title}
         </h2>
       )}
       {subtitle && (
-        <p className="mt-1 text-sm" style={{ color: "#64748b" }}>
+        <p className="mt-1 text-sm italic" style={{ color: PARCHMENT.inkSoft }}>
           {subtitle}
         </p>
       )}
+      {(title || subtitle) && <ParchmentRule />}
       {children}
     </div>
   );
@@ -223,20 +266,22 @@ export function ToyButton({
       : size === "sm"
         ? "px-3 py-1.5 text-sm"
         : "px-4 py-2.5 text-base";
-  // Nút phẳng hiện đại: nền chuyển màu nhẹ, bóng màu mềm, bấm thì thu nhỏ một chút
+  // Nút sơn mài: màu nhấn trầm, viền nâu sẫm, ánh sáng trên mép, chữ có chân
   return (
     <button
       type="button"
       disabled={disabled}
-      className={`relative overflow-hidden rounded-2xl transition-[transform,filter] duration-100 enabled:hover:brightness-105 enabled:active:scale-[0.97] disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 ${block ? "w-full" : ""} ${pad} ${className}`}
+      className={`${toyTitleFont.className} relative overflow-hidden rounded-xl font-bold tracking-wide transition-[transform,filter] duration-100 enabled:hover:brightness-110 enabled:active:scale-[0.97] disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 ${block ? "w-full" : ""} ${pad} ${className}`}
       style={{
         background: disabled
-          ? "#eef0f4"
-          : `linear-gradient(180deg, ${c.main} 0%, ${c.dark} 140%)`,
-        color: disabled ? "#9aa1b2" : "#ffffff",
+          ? "#e2d4b2"
+          : `linear-gradient(180deg, ${c.main} 0%, ${c.dark} 120%)`,
+        color: disabled ? "#9c8a66" : "#fff8e8",
+        border: `1px solid ${disabled ? "rgba(120,90,40,0.3)" : "rgba(40,20,5,0.55)"}`,
+        textShadow: disabled ? "none" : "0 1px 0 rgba(0,0,0,0.35)",
         boxShadow: disabled
-          ? "inset 0 0 0 1px rgba(15,23,42,0.06)"
-          : `0 8px 18px -8px ${c.dark}, inset 0 1px 0 rgba(255,255,255,0.3)`,
+          ? "inset 0 1px 2px rgba(120,90,40,0.2)"
+          : "0 6px 14px -6px rgba(20,10,2,0.7), inset 0 1px 0 rgba(255,240,210,0.45), inset 0 -2px 0 rgba(0,0,0,0.18)",
         outlineColor: c.main,
         ...style,
       }}
@@ -246,6 +291,30 @@ export function ToyButton({
         {children}
       </span>
     </button>
+  );
+}
+
+/** Đường kẻ trang trí dưới tiêu đề (gạch mảnh hai đầu nhạt, hình thoi ở giữa) */
+export function ParchmentRule() {
+  return (
+    <div className="mx-auto my-3 flex w-2/3 items-center gap-2" aria-hidden>
+      <span
+        className="h-px flex-1"
+        style={{
+          background: `linear-gradient(90deg, transparent, ${PARCHMENT.brassDark})`,
+        }}
+      />
+      <span
+        className="h-1.5 w-1.5 rotate-45"
+        style={{ background: PARCHMENT.brassDark }}
+      />
+      <span
+        className="h-px flex-1"
+        style={{
+          background: `linear-gradient(90deg, ${PARCHMENT.brassDark}, transparent)`,
+        }}
+      />
+    </div>
   );
 }
 
@@ -262,11 +331,11 @@ export function ToyPrice({
   const c = TOY_COLORS[color];
   return (
     <span
-      className="rounded-full px-2.5 py-0.5 text-sm"
+      className="rounded-md px-2 py-0.5 text-sm font-bold tabular-nums"
       style={{
         background: c.soft,
         color: c.text,
-        boxShadow: `inset 0 0 0 1px ${c.main}40`,
+        boxShadow: `inset 0 0 0 1px ${c.main}66`,
       }}
     >
       {prefix}

@@ -7,6 +7,8 @@ import { ui } from "@/components/ui/styles";
 import { ERAS } from "../_lib/data";
 import { GT_LEVELS, type GTLevel } from "../_lib/bot";
 import type { GTSetup } from "./GTGame";
+import { gtSound } from "../_lib/sound";
+import GTOnline from "./GTOnline";
 
 const LEVEL_INFO: Record<GTLevel, string> = {
   easy: "Máy chậm tay, thu nhập ít hơn bạn",
@@ -93,7 +95,7 @@ export default function GTLobby({
           </div>
         </div>
         <div className="p-5 sm:p-8">
-          <h2 className="text-sm font-bold text-slate-300">Chọn đối thủ</h2>
+          <h2 className="text-sm font-bold text-slate-300">🤖 Đấu với máy</h2>
           <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
             {(Object.keys(GT_LEVELS) as GTLevel[]).map((lv) => (
               <button
@@ -112,7 +114,11 @@ export default function GTLobby({
           </div>
           <button
             type="button"
-            onClick={() => onStart({ level })}
+            onClick={() => {
+              // mở khoá âm thanh ngay trong thao tác bấm (iOS chỉ cho phát sau khi chạm)
+              gtSound.unlock();
+              onStart({ level });
+            }}
             className={`${ui.btnPrimary} mt-5 w-full text-lg`}
           >
             <Swords className="h-5 w-5" /> Vào trận
@@ -120,6 +126,14 @@ export default function GTLobby({
           <p className="mt-2 text-center text-xs text-slate-500">
             Chơi ngang màn hình trên điện thoại sẽ dễ nhìn hơn.
           </p>
+
+          <h2 className="mt-6 flex items-center gap-1.5 text-sm font-bold text-slate-300">
+            ⚔️ Đấu với người
+            <span className="font-normal text-slate-500">
+              — hai người, mỗi người giữ một thành
+            </span>
+          </h2>
+          <GTOnline onStart={onStart} />
 
           <h2 className="mt-6 text-sm font-bold text-slate-300">Cách chơi</h2>
           <ul className="mt-2 space-y-2">

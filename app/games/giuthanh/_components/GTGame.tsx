@@ -14,6 +14,7 @@ import {
 import {
   ArrowLeft,
   FastForward,
+  Music,
   Pause,
   Play,
   Volume2,
@@ -39,6 +40,7 @@ import {
   GT_ERROR_VI,
   incomeOf,
   step,
+  baseFront,
   newGame,
   slotCost,
   towerCost,
@@ -67,10 +69,32 @@ import {
   viewWidth,
   type Camera,
 } from "../_lib/draw";
+import {
+  chunks,
+  explosion,
+  glow,
+  ring,
+  slash,
+  smoke,
+  sparks,
+} from "../_lib/fx";
 import { gtSound, type GTSfx } from "../_lib/sound";
+import { gtMusic } from "../_lib/music";
+import {
+  isHostSnapshot,
+  mirrorEvent,
+  mirrorState,
+  SNAP_MS,
+  type HostSnapshot,
+  type OnlineSetup,
+} from "../_lib/online";
+import { socket } from "@/lib/socket";
+import { monoEmit } from "@/lib/monopolySocket";
 
 export interface GTSetup {
   level: GTLevel;
+  /** Đấu tay đôi trực tuyến (không có thì đấu với máy) */
+  online?: OnlineSetup;
 }
 
 const UNIT_ICONS = [
@@ -170,9 +194,16 @@ export default function GTGame({
   const [paused, setPaused] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [muted, setMuted] = useState(() => gtSound.muted);
+  const [musicOff, setMusicOff] = useState(() => gtMusic.muted);
   const [gameKey, setGameKey] = useState(0);
   /** ô tháp đang mở bảng chọn loại tháp */
   const [towerMenu, setTowerMenu] = useState<number | null>(null);
+  const online = setup.online;
+  const role = online?.role ?? null;
+  /** Chủ phòng: sự kiện từ lệnh của mình, gửi kèm bản trạng thái kế tiếp cho khách */
+  const hostEventsRef = useRef<GTEvent[]>([]);
+  /** Khách: các quân đã xử lý sự kiện "chết" (tránh nổ / cộng tiền 2 lần khi chỉnh theo chủ phòng) */
+  const deadSeenRef = useRef<Set<number>>(new Set());
 
   const cmd = useCallback((c: GTCommand) => {
     const s = sRef.current;
@@ -188,6 +219,19 @@ export default function GTGame({
     gtSound.play(c.kind === "train" ? "click" : "coin");
     handleEvents(ev);
     setHud(snap(s));
+    if (role === "guest") {
+      // máy khách: làm trước cho nhanh tay, chủ phòng xác nhận qua bản trạng thái kế tiếp
+      void monoEmit("gt:cmd", c).then((res) => {
+        if (!res.ok && res.error)
+          toast.error(res.error, { id: "gt-err", duration: 1500 });
+      });
+    } else if (role === "host") {
+      hostEventsRef.current.push(
+        ...ev.filter(
+          (e) => e.type === "era" || e.type === "drum" || e.type === "special",
+        ),
+      );
+    }
     return true;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- handleEvents chỉ dùng ref
   }, []);
@@ -203,12 +247,33 @@ export default function GTGame({
 
   function handleEvents(ev: GTEvent[]) {
     const fx = fxRef.current;
+    const cf = fx.combat;
     for (const e of ev) {
+      const dir = e.type === "over" ? 1 : e.side === 0 ? 1 : -1;
       switch (e.type) {
         case "spawn":
+          smoke(cf, e.x, 2, 3, "#b9a88a", 4, 10);
           if (e.side === 0) gtSound.play("spawn");
           break;
         case "melee":
+          if (e.heavy) {
+            slash(
+              cf,
+              e.x,
+              e.y,
+              dir,
+              22,
+              e.side === 0 ? "#ffb070" : "#7fc4ff",
+              0.26,
+            );
+            ring(cf, e.x, 0, 28, "rgba(235,215,170,0.85)", 0.4, 3);
+            smoke(cf, e.x, 2, 3, "#a8977c", 6, 14);
+            chunks(cf, e.x, 2, 3, "#6b5a45", 90, dir);
+            fx.shake = Math.min(5, fx.shake + 0.5);
+          } else {
+            slash(cf, e.x, e.y, dir, 13, e.side === 0 ? "#ffd59a" : "#a8dcff");
+            sparks(cf, e.x, e.y, 3, "#ffe08a", 140, dir, 0.9);
+          }
           burst(
             fx,
             e.x,
@@ -222,6 +287,15 @@ export default function GTGame({
           gtSound.play(e.heavy ? "heavy" : "melee", vol(e.x));
           break;
         case "shoot":
+          if (e.kind === "bullet")
+            glow(cf, e.x + dir * 7, e.y, 9, "#ffcf70", 0.08);
+          else if (e.kind === "shell") {
+            glow(cf, e.x + dir * 9, e.y, 18, "#ffb347", 0.12);
+            smoke(cf, e.x + dir * 10, e.y, 2, "#9a9288", 5, 12);
+          } else if (e.kind === "plasma")
+            glow(cf, e.x + dir * 6, e.y, 11, SIDE_COLORS[e.side].glow, 0.1);
+          else if (e.kind === "bolt")
+            glow(cf, e.x, e.y, 12, e.side === 0 ? "#ffb08a" : "#a8e4ff", 0.12);
           if (e.kind === "bullet" || e.kind === "shell")
             burst(
               fx,
@@ -238,10 +312,20 @@ export default function GTGame({
           break;
         case "impact":
           if (e.kind === "shell") {
+            explosion(cf, e.x, e.y * 0.3, 22);
             burst(fx, e.x, Math.max(2, e.y * 0.3), 18, "#ffb347", 120, 3.5);
             burst(fx, e.x, 2, 10, "#5a4a3a", 90, 3);
             gtSound.play("boom", vol(e.x));
-          } else if (e.kind === "bolt")
+          } else if (e.kind === "bolt") {
+            glow(cf, e.x, Math.max(4, e.y), 16, "#cfefff", 0.16);
+            sparks(
+              cf,
+              e.x,
+              Math.max(3, e.y),
+              6,
+              e.side === 0 ? "#ffb08a" : "#a8e4ff",
+              170,
+            );
             burst(
               fx,
               e.x,
@@ -252,14 +336,33 @@ export default function GTGame({
               2,
               0,
             );
-          else if (e.kind === "plasma") {
-            const glow = SIDE_COLORS[e.side].glow;
+          } else if (e.kind === "plasma") {
+            const col = SIDE_COLORS[e.side].glow;
+            glow(
+              cf,
+              e.x,
+              Math.max(4, e.y),
+              e.splash >= 50 ? 30 : 14,
+              col,
+              0.22,
+            );
+            ring(
+              cf,
+              e.x,
+              Math.max(4, e.y),
+              e.splash >= 50 ? 26 : 12,
+              col,
+              0.28,
+              2,
+              false,
+            );
+            if (e.splash >= 50) ring(cf, e.x, 0, 46, col, 0.45, 3);
             burst(
               fx,
               e.x,
               Math.max(3, e.y),
               e.splash >= 50 ? 16 : 8,
-              glow,
+              col,
               110,
               3,
               40,
@@ -270,15 +373,45 @@ export default function GTGame({
               gtSound.play("boom", vol(e.x) * 0.5);
             }
           } else if (e.splash >= 50) {
+            explosion(cf, e.x, Math.min(e.y, 10), 18, "#ffcf8a");
             burst(fx, e.x, 4, 14, "#b9a88a", 110, 3.2);
             burst(fx, e.x, 2, 6, "#6b5a45", 70, 2.5);
             fx.shake = Math.min(5, fx.shake + 0.6);
             gtSound.play("boom", vol(e.x) * 0.6);
-          } else burst(fx, e.x, e.y, 2, "#d9c7a0", 30, 2);
+          } else {
+            sparks(
+              cf,
+              e.x,
+              Math.max(2, e.y),
+              e.kind === "bullet" ? 4 : 2,
+              "#fff0c0",
+              100,
+              -dir,
+              0.9,
+            );
+            if (e.kind === "stone")
+              chunks(cf, e.x, Math.max(2, e.y), 2, "#7d7264", 60);
+            burst(fx, e.x, e.y, 2, "#d9c7a0", 30, 2);
+          }
           break;
         case "die": {
+          if (role === "guest") {
+            if (deadSeenRef.current.has(e.id)) break;
+            deadSeenRef.current.add(e.id);
+          }
           const c = SIDE_COLORS[e.side];
           addCorpse(fx, e);
+          ring(cf, e.x, 0, e.kind === 2 ? 34 : 18, c.glow, 0.42, 2.2);
+          glow(cf, e.x, 16, e.kind === 2 ? 26 : 14, c.glow, 0.22);
+          smoke(
+            cf,
+            e.x,
+            4,
+            e.kind === 2 ? 5 : 2,
+            "#8d8579",
+            e.kind === 2 ? 8 : 5,
+          );
+          if (e.kind === 2) chunks(cf, e.x, 10, 6, c.main, 120);
           burst(fx, e.x, 14, 12, c.main, 80, 3);
           burst(fx, e.x, 10, 5, "#8a1a1a", 50, 2);
           gtSound.play("die", vol(e.x));
@@ -292,13 +425,25 @@ export default function GTGame({
             });
           break;
         }
-        case "baseHit":
+        case "baseHit": {
+          const bx = baseFront(e.side) - dir * 4;
+          const hy = 12 + Math.random() * 40;
+          chunks(cf, bx, hy, e.dmg > 40 ? 4 : 2, "#8a7b66", 80, -dir);
+          sparks(cf, bx, hy, 2, "#ffd27a", 110, -dir, 0.8);
+          if (Math.random() < 0.4) smoke(cf, bx, hy * 0.6, 1, "#9a8e7c", 7, 10);
           if (e.side === 0) {
+            cf.vignette = Math.min(
+              1,
+              cf.vignette + Math.min(0.5, 0.12 + e.dmg / 200),
+            );
             fx.shake = Math.min(6, fx.shake + 1.5);
             gtSound.play("baseHit");
           }
           break;
+        }
         case "era":
+          ring(cf, baseFront(e.side) - dir * 50, 0, 140, "#ffd166", 0.9, 4);
+          glow(cf, baseFront(e.side) - dir * 50, 60, 90, "#ffd166", 0.7);
           if (e.side === 0) {
             fx.flash = 1;
             fx.flashColor = "#ffd166";
@@ -310,6 +455,15 @@ export default function GTGame({
             toast(`Quân địch đã lên thời ${ERAS[e.era].name}`, { icon: "⚠️" });
           break;
         case "drum":
+          ring(
+            cf,
+            baseFront(e.side),
+            0,
+            120,
+            e.side === 0 ? "#ff9a40" : "#4a8ae0",
+            0.7,
+            3,
+          );
           fx.flash = 0.6;
           fx.flashColor = e.side === 0 ? "#ff9a40" : "#4a8ae0";
           gtSound.play("drum");
@@ -343,8 +497,19 @@ export default function GTGame({
 
   // khởi tạo trận + vòng lặp
   useEffect(() => {
-    const s = newGame();
-    setupBot(s, 1, setup.level);
+    // trạng thái vào lại chỉ dùng cho trận đầu tiên (đánh lại thì bắt đầu trận mới).
+    // Không "tiêu" bằng ref: effect có thể chạy 2 lần (StrictMode) mà vẫn phải khôi phục đúng.
+    const resume = gameKey === 0 ? (online?.resume ?? null) : null;
+    const s: GTState = resume
+      ? online?.role === "guest"
+        ? mirrorState(resume.state)
+        : structuredClone(resume.state)
+      : newGame();
+    if (!online) setupBot(s, 1, setup.level);
+    deadSeenRef.current = new Set();
+    hostEventsRef.current = [];
+    // Nhạc nền dùng chung AudioContext với tiếng trận (đã mở khoá khi bấm "Vào trận")
+    gtMusic.attach(gtSound.shared());
     sRef.current = s;
     fxRef.current = newFx();
     camX.current = 0;
@@ -352,6 +517,8 @@ export default function GTGame({
     let botT = 0;
     let acc = 0;
     let last = performance.now();
+    let lastSim = performance.now();
+    let overSent = false;
     let hudT = 0;
     let raf = 0;
     let visualT = 0;
@@ -377,14 +544,17 @@ export default function GTGame({
     const ro = new ResizeObserver(resize);
     if (wrapRef.current) ro.observe(wrapRef.current);
 
-    const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
-      const real = Math.min(0.1, (now - last) / 1000);
-      last = now;
-      if (!pausedRef.current && !s.ended) {
-        acc += real * speedRef.current;
-        while (acc >= DT) {
-          acc -= DT;
+    /** Chạy mô phỏng tới thời điểm `now` (gọi từ khung hình, hoặc đồng hồ dự phòng khi ẩn tab) */
+    const simulate = (now: number) => {
+      // đấu online: tối đa 1 giây mỗi lần (ẩn tab lâu thì đuổi dần), đấu máy: 0,1 giây
+      const cap = online ? 1 : 0.1;
+      const real = Math.min(cap, (now - lastSim) / 1000);
+      lastSim = now;
+      if (pausedRef.current || s.ended) return;
+      acc += real * speedRef.current;
+      while (acc >= DT) {
+        acc -= DT;
+        if (!online) {
           botT -= DT;
           if (botT <= 0) {
             botT = BOT_THINK[setup.level] * (0.8 + rng() * 0.4);
@@ -395,10 +565,84 @@ export default function GTGame({
               handleEvents(ev);
             }
           }
-          handleEvents(step(s));
-          if (s.ended) break;
         }
+        handleEvents(step(s));
+        if (s.ended) break;
       }
+      // chủ phòng: trận vừa kết thúc -> báo server (1 lần)
+      if (online?.role === "host" && s.ended && !overSent) {
+        overSent = true;
+        sendSnapshot();
+        void monoEmit("gt:over", {
+          winner: s.winner === 0 ? "host" : s.winner === 1 ? "guest" : null,
+          reason: s.ended === "time" ? "Hết giờ" : "Thành sập",
+        });
+      }
+    };
+
+    /** Chủ phòng gửi trạng thái trận cho khách */
+    const sendSnapshot = () => {
+      const payload: HostSnapshot = {
+        v: 1,
+        state: s,
+        events: hostEventsRef.current.splice(0),
+      };
+      socket.emit("gt:state", payload);
+    };
+
+    const offs: (() => void)[] = [];
+    const on = <T,>(ev: string, fn: (d: T) => void) => {
+      socket.on(ev, fn);
+      offs.push(() => socket.off(ev, fn));
+    };
+    if (online?.role === "host") {
+      const timer = setInterval(() => {
+        // ẩn tab: khung hình dừng -> vẫn đẩy trận đi tiếp
+        if (document.hidden) simulate(performance.now());
+        if (!s.ended) sendSnapshot();
+      }, SNAP_MS);
+      offs.push(() => clearInterval(timer));
+      // lệnh của khách -> áp cho phe 1
+      on<GTCommand>("gt:cmd", (c) => {
+        if (!c || typeof c !== "object" || typeof c.kind !== "string") return;
+        const ev: GTEvent[] = [];
+        if (apply(s, 1, c, ev).ok) handleEvents(ev);
+      });
+    }
+    if (online?.role === "guest") {
+      on<unknown>("gt:state", (d) => {
+        if (!isHostSnapshot(d)) return;
+        const wasEnded = s.ended;
+        Object.assign(s, mirrorState(d.state));
+        handleEvents(d.events.map(mirrorEvent));
+        if (s.ended && !wasEnded) gtSound.play(s.winner === 0 ? "win" : "lose");
+      });
+    }
+    if (online) {
+      // server kết thúc trận (đối thủ rời / mất kết nối quá lâu, hoặc chủ phòng báo)
+      on<{ winnerId: string | null; reason?: string }>("gt:end", (d) => {
+        if (!s.ended) {
+          s.ended = "base";
+          s.winner =
+            d.winnerId === null ? null : d.winnerId === online.myUserId ? 0 : 1;
+          gtSound.play(s.winner === 0 ? "win" : "lose");
+        }
+        if (d.reason) toast(d.reason, { id: "gt-end" });
+        setHud(snap(s));
+      });
+      on<{ text: string }>("gt:notice", (d) =>
+        toast(d.text, { id: "gt-notice" }),
+      );
+      on<{ reason: string }>("gt:closed", (d) =>
+        toast(`Phòng đã đóng: ${d.reason}`, { id: "gt-closed" }),
+      );
+    }
+
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      const real = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      simulate(now);
       if (!pausedRef.current) {
         visualT += real;
         stepFx(fxRef.current, real * speedRef.current);
@@ -419,18 +663,30 @@ export default function GTGame({
       if (hudT <= 0 || s.ended) {
         hudT = 0.1;
         setHud(snap(s));
+        // Nhạc nền theo trận: chơi khi đang đánh, đổi bài theo triều đại, căng khi thành yếu
+        if (!pausedRef.current && !s.ended) {
+          const me = s.sides[0];
+          if (!gtMusic.playing) gtMusic.start(me.era);
+          gtMusic.setEra(me.era);
+          const hp = me.hp / me.maxHp;
+          gtMusic.setTension(hp < 0.4 ? (0.4 - hp) / 0.4 + 0.35 : 0);
+        } else if (gtMusic.playing) gtMusic.stop();
       }
     };
     raf = requestAnimationFrame(frame);
 
     const onVis = () => {
-      if (document.hidden && !pausedRef.current) {
+      if (document.hidden) gtMusic.stop();
+      // đấu online không tạm dừng được (đối thủ vẫn đang đánh)
+      if (document.hidden && !pausedRef.current && !online) {
         pausedRef.current = true;
         setPaused(true);
       }
     };
     document.addEventListener("visibilitychange", onVis);
     return () => {
+      for (const off of offs) off();
+      gtMusic.stop();
       cancelAnimationFrame(raf);
       ro.disconnect();
       document.removeEventListener("visibilitychange", onVis);
@@ -473,7 +729,7 @@ export default function GTGame({
       if (map[k]) {
         cmd(map[k]);
         e.preventDefault();
-      } else if (k === " " || k === "p") {
+      } else if ((k === " " || k === "p") && !online) {
         e.preventDefault();
         togglePause();
       }
@@ -487,7 +743,29 @@ export default function GTGame({
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- online cố định suốt trận
   }, [cmd]);
+
+  // Đấu online: chủ phòng bấm "Đánh lại" -> server phát gt:start -> cả hai vào trận mới
+  useEffect(() => {
+    if (!online) return;
+    const onStart = () => restart();
+    socket.on("gt:start", onStart);
+    return () => {
+      socket.off("gt:start", onStart);
+    };
+  }, [online]);
+
+  const leave = () => {
+    if (online) void monoEmit("gt:leave");
+    onExit();
+  };
+  const again = () => {
+    if (!online) return restart();
+    void monoEmit("gt:start").then((res) => {
+      if (!res.ok && res.error) toast.error(res.error);
+    });
+  };
 
   const togglePause = () => {
     pausedRef.current = !pausedRef.current;
@@ -524,12 +802,12 @@ export default function GTGame({
     camX.current = ((e.clientX - r.left) / r.width) * W - viewWidth(cam) / 2;
   };
 
-  const restart = () => {
+  function restart() {
     pausedRef.current = false;
     setPaused(false);
     setHud(null);
     setGameKey((k) => k + 1);
-  };
+  }
 
   const h = hud;
   const era = h ? ERAS[h.era] : ERAS[0];
@@ -543,7 +821,7 @@ export default function GTGame({
       <header className="flex shrink-0 items-center gap-2 border-b border-[#f4b942]/20 bg-[#11132a] px-2 py-1.5 sm:px-3">
         <button
           type="button"
-          onClick={onExit}
+          onClick={leave}
           className="inline-flex items-center gap-1 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs font-bold"
         >
           <ArrowLeft className="h-4 w-4" />{" "}
@@ -553,7 +831,7 @@ export default function GTGame({
           Giữ Thành Ngàn Năm
         </span>
         <span className="hidden rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold sm:inline">
-          Máy {GT_LEVELS[setup.level]}
+          {online ? `⚔️ ${online.oppName}` : `Máy ${GT_LEVELS[setup.level]}`}
         </span>
         <span
           className={`ml-auto font-mono text-sm font-bold ${left < 120 ? "text-[#ff8a7a]" : "text-white/80"}`}
@@ -569,28 +847,49 @@ export default function GTGame({
             Quyết chiến
           </span>
         )}
+        {!online && (
+          <button
+            type="button"
+            onClick={() => {
+              speedRef.current = speed === 1 ? 2 : 1;
+              setSpeed(speedRef.current);
+            }}
+            className={`flex h-8 items-center gap-1 rounded-xl border px-2 text-xs font-bold ${speed === 2 ? "border-[#f4b942] bg-[#f4b942]/20 text-[#ffd166]" : "border-white/20 bg-white/5"}`}
+            title="Tốc độ"
+          >
+            <FastForward className="h-4 w-4" /> x{speed}
+          </button>
+        )}
+        {!online && (
+          <button
+            type="button"
+            onClick={togglePause}
+            className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/20 bg-white/5"
+            title={paused ? "Tiếp tục (Space)" : "Tạm dừng (Space)"}
+            aria-label={paused ? "Tiếp tục" : "Tạm dừng"}
+          >
+            {paused ? (
+              <Play className="h-4 w-4" />
+            ) : (
+              <Pause className="h-4 w-4" />
+            )}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => {
-            speedRef.current = speed === 1 ? 2 : 1;
-            setSpeed(speedRef.current);
+            gtMusic.setMuted(!musicOff);
+            setMusicOff(!musicOff);
+            gtSound.unlock();
           }}
-          className={`flex h-8 items-center gap-1 rounded-xl border px-2 text-xs font-bold ${speed === 2 ? "border-[#f4b942] bg-[#f4b942]/20 text-[#ffd166]" : "border-white/20 bg-white/5"}`}
-          title="Tốc độ"
+          className={`relative flex h-8 w-8 items-center justify-center rounded-xl border border-white/20 bg-white/5 ${musicOff ? "text-white/40" : ""}`}
+          aria-label={musicOff ? "Bật nhạc nền" : "Tắt nhạc nền"}
+          aria-pressed={!musicOff}
+          title={musicOff ? "Bật nhạc nền" : "Tắt nhạc nền"}
         >
-          <FastForward className="h-4 w-4" /> x{speed}
-        </button>
-        <button
-          type="button"
-          onClick={togglePause}
-          className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/20 bg-white/5"
-          title={paused ? "Tiếp tục (Space)" : "Tạm dừng (Space)"}
-          aria-label={paused ? "Tiếp tục" : "Tạm dừng"}
-        >
-          {paused ? (
-            <Play className="h-4 w-4" />
-          ) : (
-            <Pause className="h-4 w-4" />
+          <Music className="h-4 w-4" />
+          {musicOff && (
+            <span className="absolute h-0.5 w-5 rotate-45 rounded bg-current" />
           )}
         </button>
         <button
@@ -628,13 +927,13 @@ export default function GTGame({
         {h && (
           <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start justify-between gap-2">
             <BaseBar
-              label={`Thành ta · ${ERAS[h.era].name}`}
+              label={`${online ? online.myName : "Thành ta"} · ${ERAS[h.era].name}`}
               hp={h.hp}
               max={h.maxHp}
               color="#ffb347"
             />
             <BaseBar
-              label={`Thành địch · ${ERAS[h.foeEra].name}`}
+              label={`${online ? online.oppName : "Thành địch"} · ${ERAS[h.foeEra].name}`}
               hp={h.foeHp}
               max={h.foeMaxHp}
               color="#7fd0ff"
@@ -680,7 +979,15 @@ export default function GTGame({
             onClose={() => setTowerMenu(null)}
           />
         )}
-        {h?.ended && <EndCard hud={h} onAgain={restart} onExit={onExit} />}
+        {h?.ended && (
+          <EndCard
+            hud={h}
+            onAgain={again}
+            onExit={leave}
+            waiting={role === "guest"}
+            oppName={online?.oppName}
+          />
+        )}
       </div>
 
       {/* bảng điều khiển */}
@@ -1042,10 +1349,15 @@ function EndCard({
   hud,
   onAgain,
   onExit,
+  waiting,
+  oppName,
 }: {
   hud: Hud;
   onAgain: () => void;
   onExit: () => void;
+  /** đấu online, máy khách: chờ chủ phòng bấm đánh lại */
+  waiting?: boolean;
+  oppName?: string;
 }) {
   const win = hud.winner === 0;
   const draw = hud.winner === null;
@@ -1054,7 +1366,15 @@ function EndCard({
       <div className="w-full max-w-sm rounded-3xl border-2 border-[#f4b942] bg-[#fffaf0] p-5 text-center text-[#2b2f48] shadow-2xl">
         <div className="text-5xl">{draw ? "🤝" : win ? "🏆" : "🏚️"}</div>
         <h2 className="mt-2 text-2xl font-extrabold">
-          {draw ? "Hoà trận" : win ? "Thành địch đã sập!" : "Thành ta thất thủ"}
+          {draw
+            ? "Hoà trận"
+            : win
+              ? oppName
+                ? `Bạn thắng ${oppName}!`
+                : "Thành địch đã sập!"
+              : oppName
+                ? `${oppName} thắng trận này`
+                : "Thành ta thất thủ"}
         </h2>
         <p className="mt-1 text-sm text-[#7a7f95]">
           {hud.ended === "time" ? "Hết giờ — phân định theo máu thành. " : ""}
@@ -1064,9 +1384,10 @@ function EndCard({
           <button
             type="button"
             onClick={onAgain}
-            className="flex-1 rounded-xl bg-linear-to-r from-[#c81d25] to-[#e8772e] py-3 font-extrabold text-white"
+            disabled={waiting}
+            className="flex-1 rounded-xl bg-linear-to-r from-[#c81d25] to-[#e8772e] py-3 font-extrabold text-white disabled:opacity-60"
           >
-            Đánh lại
+            {waiting ? "Chờ chủ phòng đánh lại…" : "Đánh lại"}
           </button>
           <button
             type="button"

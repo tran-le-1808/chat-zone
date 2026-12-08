@@ -147,6 +147,8 @@ export type GTEvent =
     }
   | {
       type: "die";
+      /** mã quân (đấu online: lọc trùng khi máy khách tự mô phỏng trước) */
+      id: number;
       side: Side;
       x: number;
       era: number;
@@ -444,6 +446,7 @@ function reap(s: GTState, ev: GTEvent[]) {
     own.lost++;
     ev.push({
       type: "die",
+      id: u.id,
       side: u.side,
       x: u.x,
       era: u.era,

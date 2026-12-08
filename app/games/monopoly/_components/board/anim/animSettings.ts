@@ -5,17 +5,33 @@ const KEY_SPEED = "mono-move-speed";
 const KEY_SOUND = "mono-step-sound";
 const KEY_FX = "mono-move-fx";
 
+/**
+ * Các hàm dưới được gọi MỖI KHUNG cho mỗi quân: nhớ kết quả 0.5 s thay vì đọc localStorage /
+ * matchMedia liên tục (đổi cài đặt vẫn có hiệu lực gần như ngay).
+ */
+const TTL_MS = 500;
+const cache = new Map<string, { at: number; v: string | null }>();
+
 function read(key: string): string | null {
+  const now = typeof performance === "undefined" ? 0 : performance.now();
+  const hit = cache.get(key);
+  if (hit && now - hit.at < TTL_MS) return hit.v;
+  let v: string | null = null;
   try {
-    return typeof window === "undefined" ? null : window.localStorage.getItem(key);
+    v = typeof window === "undefined" ? null : window.localStorage.getItem(key);
   } catch {
-    return null;
+    v = null;
   }
+  cache.set(key, { at: now, v });
+  return v;
 }
 
+let reducedMq: MediaQueryList | null = null;
 export function prefersReducedMotion() {
   try {
-    return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (typeof window === "undefined") return false;
+    reducedMq ??= window.matchMedia("(prefers-reduced-motion: reduce)");
+    return reducedMq.matches;
   } catch {
     return false;
   }
@@ -23,12 +39,15 @@ export function prefersReducedMotion() {
 
 export function getMoveSpeed(): MoveSpeed {
   const v = read(KEY_SPEED);
-  return v === "slow" || v === "fast" || v === "instant" || v === "normal" ? v : "normal";
+  return v === "slow" || v === "fast" || v === "instant" || v === "normal"
+    ? v
+    : "normal";
 }
 
 export function setMoveSpeed(v: MoveSpeed) {
   try {
     window.localStorage.setItem(KEY_SPEED, v);
+    cache.delete(KEY_SPEED);
   } catch {
     /* bỏ qua */
   }
@@ -36,4 +55,5 @@ export function setMoveSpeed(v: MoveSpeed) {
 
 export const stepSoundEnabled = () => read(KEY_SOUND) !== "off";
 /** Hiệu ứng phụ (bụi, lún ô, nảy): tắt khi giảm chuyển động hoặc công tắc */
-export const moveFxEnabled = () => read(KEY_FX) !== "off" && !prefersReducedMotion();
+export const moveFxEnabled = () =>
+  read(KEY_FX) !== "off" && !prefersReducedMotion();

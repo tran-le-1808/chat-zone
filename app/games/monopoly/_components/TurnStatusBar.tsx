@@ -6,6 +6,7 @@ import { useOptionalRoom } from "../_context/RoomContext";
 import { useIsCompact } from "./ui/useScreen";
 import { hud } from "./ui/hud";
 import { TriangleAlert } from "lucide-react";
+import { MAX_ROUNDS, currentRound } from "../_lib/rules";
 
 const DICE_FACES = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 
@@ -14,7 +15,26 @@ export default function TurnStatusBar() {
   const roomCtx = useOptionalRoom();
   const isCompact = useIsCompact();
 
-  if (!isOnline) return null;
+  const round = currentRound(players);
+  const lastRounds = round > MAX_ROUNDS - 3;
+  const roundPill = (
+    <div
+      className={`whitespace-nowrap rounded-full font-bold tabular-nums ${hud.panel} ${
+        isCompact ? "px-2.5 py-0.5 text-[11px]" : "px-3.5 py-1 text-xs"
+      } ${lastRounds ? "text-[#a83a2e]" : "text-[#5a4a34]"}`}
+      title={`Ván tối đa ${MAX_ROUNDS} vòng, hết vòng ai nhiều tiền nhất thắng`}
+    >
+      Vòng {round}/{MAX_ROUNDS}
+      {lastRounds && " · sắp hết!"}
+    </div>
+  );
+
+  if (!isOnline)
+    return (
+      <div className="pointer-events-none flex flex-col items-center">
+        {roundPill}
+      </div>
+    );
 
   const roller = lastRoll
     ? players.find((p) => p.id === lastRoll.playerId)
@@ -36,6 +56,7 @@ export default function TurnStatusBar() {
         }
         .roll-badge { animation: roll-badge 3.5s ease-out forwards; }
       `}</style>
+      {roundPill}
 
       {lastRoll && roller && (
         <div
@@ -49,16 +70,21 @@ export default function TurnStatusBar() {
             className="h-2 w-2 shrink-0 rounded-full"
             style={{ background: roller.color }}
           />
-          <span className="max-w-28 truncate font-bold text-slate-900">
+          <span className="max-w-28 truncate font-bold text-[#2b2118]">
             {roller.name}
           </span>{" "}
           đổ{" "}
           <span className={isCompact ? "text-sm" : "text-lg"}>
             {DICE_FACES[lastRoll.d1]} {DICE_FACES[lastRoll.d2]}
           </span>{" "}
-          = <span className="font-black tabular-nums text-slate-900">{lastRoll.d1 + lastRoll.d2}</span>
+          ={" "}
+          <span className="font-black tabular-nums text-[#2b2118]">
+            {lastRoll.d1 + lastRoll.d2}
+          </span>
           {lastRoll.d1 === lastRoll.d2 && (
-            <span className="ml-1 rounded-full bg-amber-100 px-1.5 text-[0.9em] font-bold text-amber-700">Đôi!</span>
+            <span className="ml-1 rounded-full bg-amber-100 px-1.5 text-[0.9em] font-bold text-amber-700">
+              Đôi!
+            </span>
           )}
         </div>
       )}

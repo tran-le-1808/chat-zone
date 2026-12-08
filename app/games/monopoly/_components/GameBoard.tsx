@@ -43,6 +43,11 @@ import GameChat from "./GameChat";
 import TurnStatusBar from "./TurnStatusBar";
 import RpsModal from "./RpsModal";
 import XocDiaModal from "./XocDiaModal";
+import QuizModal from "./QuizModal";
+import SkillPickModal from "./SkillPickModal";
+import TilePickModal from "./TilePickModal";
+import { MAX_ROUNDS, standings } from "../_lib/rules";
+import { makeEdition } from "../_lib/newspaper";
 import RentNotification from "./RentNotification";
 import { useIsCompact } from "./ui/useScreen";
 import RotateDeviceOverlay from "./ui/RotateDeviceOverlay";
@@ -103,7 +108,17 @@ export default function GameBoard() {
     handleAutoSellAll,
     isMyTurn,
     turnPhase,
+    lastRoll,
   } = useGame();
+  // Hết số vòng mà còn nhiều người: bảng xếp hạng theo tiền (phá sản hết thì không cần)
+  const finalRanking = winner ? standings(players, board) : undefined;
+  // Tờ báo giữa bàn 3D: mỗi lượt lắc một số mới (chỉ soạn lại khi có lượt lắc mới)
+  const rollSeq = lastRoll?.seq ?? 0;
+  const edition = useMemo(
+    () => makeEdition(rollSeq, players, board),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rollSeq],
+  );
   const roomCtx = useOptionalRoom();
   const isCompact = useIsCompact();
 
@@ -234,6 +249,7 @@ export default function GameBoard() {
             onTileInfo={setInfoTileId}
             fitMode={fitMode}
             focusPlayerId={currPlayer.id}
+            edition={edition}
           />
         </div>
       )}
@@ -398,6 +414,11 @@ export default function GameBoard() {
       <RpsModal />
       {/* Mini game Xóc đĩa chẵn / lẻ */}
       <XocDiaModal />
+      <QuizModal />
+      {/* Chọn kỹ năng ở lượt 0 / 10 / 20 */}
+      <SkillPickModal />
+      {/* Chọn ô: phá nhà đối thủ (thẻ) / nâng cấp ở ô Bắt đầu */}
+      <TilePickModal />
       <TaxNotification />
       {/* Trả tiền thuê: banner phía trên, không chặn thao tác */}
       <RentNotification />
@@ -408,13 +429,19 @@ export default function GameBoard() {
         (roomCtx ? (
           <WinnerModal
             winner={winner}
+            ranking={finalRanking}
+            rounds={MAX_ROUNDS}
             canRestart={roomCtx.isHost}
             restartLabel="Về phòng chờ & chơi ván mới"
             onRestart={() => void roomCtx.resetToLobby()}
             onLeave={() => void roomCtx.leaveRoom()}
           />
         ) : (
-          <WinnerModal winner={winner} />
+          <WinnerModal
+            winner={winner}
+            ranking={finalRanking}
+            rounds={MAX_ROUNDS}
+          />
         ))}
 
       {/* Xúc xắc của người khác / bot đang lắc */}

@@ -295,7 +295,8 @@ export default function DiceRoller3D({
               className="toy-pop absolute left-1/2 top-0 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 text-xl text-white"
               style={{
                 background: "linear-gradient(180deg,#ffc23d,#d99500)",
-                boxShadow: "0 6px 16px -8px #a87200, 0 10px 20px rgba(0,0,0,0.3)",
+                boxShadow:
+                  "0 6px 16px -8px #a87200, 0 10px 20px rgba(0,0,0,0.3)",
                 textShadow: "0 2px 0 rgba(0,0,0,0.2)",
                 border: "4px solid #ffffff",
               }}
@@ -325,7 +326,7 @@ export default function DiceRoller3D({
           embedded
             ? { color: "#2b2f48" }
             : {
-                background: "#ffffff",
+                background: "#f4e8cc",
                 border: "1px solid rgba(15,23,42,0.08)",
                 boxShadow: "0 24px 48px -16px rgba(8,10,30,0.55)",
                 color: "#2b2f48",

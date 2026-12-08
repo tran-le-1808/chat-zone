@@ -86,6 +86,12 @@ class GTSound {
     this.ensure();
   }
 
+  /** Cho nhạc nền dùng chung AudioContext + bộ nhiễu trắng (null nếu trình duyệt không hỗ trợ) */
+  shared(): { ctx: AudioContext; noise: AudioBuffer } | null {
+    const ctx = this.ensure();
+    return ctx && this.noise ? { ctx, noise: this.noise } : null;
+  }
+
   setMuted(m: boolean) {
     this.muted = m;
     try {

@@ -94,8 +94,8 @@ export default function BankruptNotification() {
         </span>
       ))}
 
-      <div className="bk-card relative w-full max-w-md rounded-3xl border-2 border-red-500/70 bg-slate-950 p-8 text-center shadow-[0_0_80px_rgba(239,68,68,0.45)]">
-        <span className="inline-block rounded-full border border-red-400/40 bg-red-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-red-300">
+      <div className="bk-card relative w-full max-w-md rounded-2xl border border-[#b8925a] bg-[#f4e8cc] p-8 text-center text-[#2b2118] shadow-[inset_0_0_0_4px_#f4e8cc,inset_0_0_0_5px_rgba(168,58,46,0.55),0_30px_60px_-20px_rgba(10,6,2,0.8)]">
+        <span className="inline-block rounded-full border border-[#a83a2e]/50 bg-[#a83a2e]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#6e1f17]">
           📢 Thông báo toàn bàn cờ
         </span>
 
@@ -109,23 +109,23 @@ export default function BankruptNotification() {
               size={96}
             />
           </div>
-          <div className="bk-stamp absolute left-1/2 top-1/2 whitespace-nowrap rounded-md border-4 border-red-500 bg-black/50 px-2 py-0.5 text-lg font-black tracking-widest text-red-500">
+          <div className="bk-stamp absolute left-1/2 top-1/2 whitespace-nowrap rounded-md border-4 border-[#a83a2e] bg-[#f4e8cc]/80 px-2 py-0.5 text-lg font-black tracking-widest text-[#a83a2e]">
             BANKRUPT
           </div>
         </div>
 
-        <h2 className="mt-5 text-3xl font-black text-red-500 drop-shadow">
+        <h2 className="mt-5 text-3xl font-black text-[#a83a2e]">
           <span style={{ color: player.color }}>{player.name}</span>{" "}
           {hasLeft ? "ĐÃ BỎ CUỘC!" : "ĐÃ PHÁ SẢN!"}
         </h2>
 
-        <p className="mt-3 text-sm leading-relaxed text-gray-300">
+        <p className="mt-3 text-sm leading-relaxed text-[#5a4a34]">
           {hasLeft ? (
             "Người chơi đã rời trận và bị xử thua."
           ) : (
             <>
               Đã bán hết nhà nhưng vẫn còn nợ
-              <span className="mx-1 text-lg font-extrabold text-red-400">
+              <span className="mx-1 text-lg font-extrabold text-[#a83a2e]">
                 ${debt}
               </span>
               và bị loại khỏi trận đấu.
@@ -134,14 +134,14 @@ export default function BankruptNotification() {
           Toàn bộ đất đai được trả về ngân hàng.
         </p>
 
-        <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-3 text-sm font-semibold text-amber-300">
+        <div className="mt-4 rounded-xl border border-[#8a6224]/30 bg-[#8a6224]/10 p-3 text-sm font-semibold text-[#5a3f0a]">
           {remainingPlayers > 1
             ? `🎲 Còn lại ${remainingPlayers} người chơi trên bàn cờ`
             : "🏆 Chỉ còn một người trụ lại — trận đấu kết thúc!"}
         </div>
 
-        <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-          <div className="bk-progress h-full bg-red-500" />
+        <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-[#8a6224]/20">
+          <div className="bk-progress h-full bg-[#a83a2e]" />
         </div>
       </div>
     </div>
