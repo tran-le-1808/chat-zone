@@ -9,7 +9,7 @@ export function createInitialState(): GameState {
     players: [
       {
         id: "0",
-        name: "Rồng Ngọc",
+        name: "Giáp Ngọc",
         type: "dragon",
         color: "#00f0ff",
         money: 1500,
@@ -21,7 +21,7 @@ export function createInitialState(): GameState {
       },
       {
         id: "1",
-        name: "Thỏ Bông",
+        name: "Hồng Phong",
         type: "bunny",
         color: "#ff007f",
         money: 1500,
@@ -33,7 +33,7 @@ export function createInitialState(): GameState {
       },
       {
         id: "2",
-        name: "Mèo Mộng",
+        name: "Lôi Vương",
         type: "cat",
         color: "#a855f7",
         money: 1500,
@@ -45,7 +45,7 @@ export function createInitialState(): GameState {
       },
       {
         id: "3",
-        name: "Sư Tử Vàng",
+        name: "Kim Thuẫn",
         type: "lion",
         color: "#eab308",
         money: 1500,

@@ -1,4 +1,5 @@
 import { Player, TileData } from "@/types/game.types";
+import { bailFor, bankPrice, buyoutPrice, jailTurnsFor } from "../_lib/skills";
 import React from "react";
 import { useGame } from "../_context/GameContext";
 import DiceRoller3D from "./DiceRoller3D";
@@ -92,9 +93,13 @@ export const BuyModal: React.FC<BuyModalProps> = ({
     return currentTile.landPrice;
   };
 
-  const buyoutCost = getOpponentPropertyCost();
+  // Giá đã tính kỹ năng (khớp với host): Thâu Tóm giảm phần trả đối thủ,
+  // Kiến Trúc Sư giảm phần trả ngân hàng
+  const base = getOpponentPropertyCost();
+  const bank = (n: number) => bankPrice(currPlayer, n);
+  const buyoutCost = buyoutPrice(currPlayer, base);
   // Tổng chi phí nếu mua lại ô 3 nhà và nâng cấp thẳng lên Biệt thự
-  const buyoutAndVillaCost = buyoutCost + currentTile.villaPrice;
+  const buyoutAndVillaCost = buyoutCost + bank(currentTile.villaPrice);
   const money = currPlayer.money;
 
   const title = isUnowned
@@ -114,7 +119,10 @@ export const BuyModal: React.FC<BuyModalProps> = ({
         {/* Thẻ thông tin ô đất */}
         <div
           className="mt-3 flex items-center gap-3 rounded-2xl bg-white p-2.5 text-left"
-          style={{ border: "1px solid #e6e8ef", boxShadow: "0 6px 16px -8px rgba(15,23,42,0.22)" }}
+          style={{
+            border: "1px solid #e6e8ef",
+            boxShadow: "0 6px 16px -8px rgba(15,23,42,0.22)",
+          }}
         >
           <span
             className="h-12 w-3 shrink-0 rounded-full"
@@ -161,7 +169,8 @@ export const BuyModal: React.FC<BuyModalProps> = ({
                   (u) => u.houses > currentTile.houses,
                 ).map((u) => {
                   // = trả đối thủ giá hiện tại + trả ngân hàng phần chênh lệch
-                  const price = currentTile[u.priceKey];
+                  const price =
+                    buyoutCost + bank(currentTile[u.priceKey] - base);
                   return (
                     <BuyOption
                       key={u.level}
@@ -193,9 +202,9 @@ export const BuyModal: React.FC<BuyModalProps> = ({
               <BuyOption
                 icon="🚌"
                 label="Mua Bến Xe"
-                price={currentTile.landPrice}
+                price={bank(currentTile.landPrice)}
                 color="blue"
-                disabled={money < currentTile.landPrice}
+                disabled={money < bank(currentTile.landPrice)}
                 onClick={() => onBuy("land")}
               />
             ) : (
@@ -205,33 +214,33 @@ export const BuyModal: React.FC<BuyModalProps> = ({
                     <BuyOption
                       icon="🚩"
                       label="Mua Đất"
-                      price={currentTile.landPrice}
+                      price={bank(currentTile.landPrice)}
                       color="orange"
-                      disabled={money < currentTile.landPrice}
+                      disabled={money < bank(currentTile.landPrice)}
                       onClick={() => onBuy("land")}
                     />
                     <BuyOption
                       icon="🏠"
                       label="Đất + 1 Nhà"
-                      price={currentTile.house1Price}
+                      price={bank(currentTile.house1Price)}
                       color="green"
-                      disabled={money < currentTile.house1Price}
+                      disabled={money < bank(currentTile.house1Price)}
                       onClick={() => onBuy("house1")}
                     />
                     <BuyOption
                       icon="🏘️"
                       label="Đất + 2 Nhà"
-                      price={currentTile.house2Price}
+                      price={bank(currentTile.house2Price)}
                       color="green"
-                      disabled={money < currentTile.house2Price}
+                      disabled={money < bank(currentTile.house2Price)}
                       onClick={() => onBuy("house2")}
                     />
                     <BuyOption
                       icon="🏙️"
                       label="Đất + 3 Nhà"
-                      price={currentTile.house3Price}
+                      price={bank(currentTile.house3Price)}
                       color="green"
-                      disabled={money < currentTile.house3Price}
+                      disabled={money < bank(currentTile.house3Price)}
                       onClick={() => onBuy("house3")}
                     />
                   </>
@@ -243,9 +252,9 @@ export const BuyModal: React.FC<BuyModalProps> = ({
                       <BuyOption
                         icon="🏠"
                         label="Xây 1 Nhà"
-                        price={currentTile.house1Price}
+                        price={bank(currentTile.house1Price)}
                         color="green"
-                        disabled={money < currentTile.house1Price}
+                        disabled={money < bank(currentTile.house1Price)}
                         onClick={() => onBuy("house1")}
                       />
                     )}
@@ -253,13 +262,15 @@ export const BuyModal: React.FC<BuyModalProps> = ({
                       <BuyOption
                         icon="🏘️"
                         label="Nâng lên 2 Nhà"
-                        price={
-                          currentTile.house2Price - currentTile.house1Price
-                        }
+                        price={bank(
+                          currentTile.house2Price - currentTile.house1Price,
+                        )}
                         color="blue"
                         disabled={
                           money <
-                          currentTile.house2Price - currentTile.house1Price
+                          bank(
+                            currentTile.house2Price - currentTile.house1Price,
+                          )
                         }
                         onClick={() => onBuy("house2")}
                       />
@@ -268,13 +279,15 @@ export const BuyModal: React.FC<BuyModalProps> = ({
                       <BuyOption
                         icon="🏙️"
                         label="Nâng lên 3 Nhà"
-                        price={
-                          currentTile.house3Price - currentTile.house2Price
-                        }
+                        price={bank(
+                          currentTile.house3Price - currentTile.house2Price,
+                        )}
                         color="blue"
                         disabled={
                           money <
-                          currentTile.house3Price - currentTile.house2Price
+                          bank(
+                            currentTile.house3Price - currentTile.house2Price,
+                          )
                         }
                         onClick={() => onBuy("house3")}
                       />
@@ -283,9 +296,9 @@ export const BuyModal: React.FC<BuyModalProps> = ({
                       <BuyOption
                         icon="🏨"
                         label="Xây Khách sạn"
-                        price={currentTile.villaPrice}
+                        price={bank(currentTile.villaPrice)}
                         color="purple"
-                        disabled={money < currentTile.villaPrice}
+                        disabled={money < bank(currentTile.villaPrice)}
                         onClick={() => onBuy("villa")}
                       />
                     )}
@@ -316,9 +329,6 @@ interface JailModalProps {
   onRollComplete: (total: number, d1?: number, d2?: number) => void;
 }
 
-/** Số lượt tối đa phải ngồi tù (khớp với luật trong GameContext) */
-const JAIL_MAX_TURNS = 2;
-
 export const JailModal: React.FC<JailModalProps> = ({
   currPlayer,
   onPayBail,
@@ -326,9 +336,9 @@ export const JailModal: React.FC<JailModalProps> = ({
 }) => {
   // Điện thoại xoay ngang: thu gọn để modal vừa 1 màn hình
   const isLandscape = useIsPhoneLandscape();
-  const BAIL_COST = useGame().economy.jailBail;
+  const BAIL_COST = bailFor(currPlayer, useGame().economy.jailBail);
   const canPay = currPlayer.money >= BAIL_COST;
-  const totalPips = Math.max(JAIL_MAX_TURNS, currPlayer.jailTurns);
+  const totalPips = Math.max(jailTurnsFor(currPlayer), currPlayer.jailTurns);
 
   // Lượt tù còn lại: chấm đỏ = lượt còn phải ngồi
   const turnsBadge = (
@@ -383,7 +393,10 @@ export const JailModal: React.FC<JailModalProps> = ({
           className={`flex items-center gap-3 rounded-2xl bg-white text-left ${
             isLandscape ? "p-2" : "mt-3 p-2.5"
           }`}
-          style={{ border: "1px solid #e6e8ef", boxShadow: "0 6px 16px -8px rgba(15,23,42,0.22)" }}
+          style={{
+            border: "1px solid #e6e8ef",
+            boxShadow: "0 6px 16px -8px rgba(15,23,42,0.22)",
+          }}
         >
           <span
             className={`flex shrink-0 items-center justify-center rounded-full ${

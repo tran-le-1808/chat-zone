@@ -59,10 +59,11 @@ export interface AspectProfile {
   maxCrop: number;
 }
 export const ASPECT_PROFILES: AspectProfile[] = [
-  { minAspect: 2.0, elevationDeg: 40, mode: "fillWidth", maxCrop: 0.3 },
-  { minAspect: 1.5, elevationDeg: 46, mode: "fillWidth", maxCrop: 0.18 },
-  { minAspect: 1.2, elevationDeg: 50, mode: "contain", maxCrop: 0 },
-  { minAspect: 0, elevationDeg: 60, mode: "contain", maxCrop: 0 },
+  // Góc nhìn hạ thấp vài độ: cảm giác ngồi tại bàn, thấy thêm mặt bàn gỗ phía xa
+  { minAspect: 2.0, elevationDeg: 37, mode: "fillWidth", maxCrop: 0.3 },
+  { minAspect: 1.5, elevationDeg: 42, mode: "fillWidth", maxCrop: 0.18 },
+  { minAspect: 1.2, elevationDeg: 46, mode: "contain", maxCrop: 0 },
+  { minAspect: 0, elevationDeg: 55, mode: "contain", maxCrop: 0 },
 ];
 
 export function profileForAspect(aspect: number): AspectProfile {

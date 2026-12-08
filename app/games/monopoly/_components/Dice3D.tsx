@@ -29,6 +29,12 @@ interface SingleDiceProps {
 
 /** Giới hạn bước thời gian mỗi khung hình để hiệu ứng không bị "nhảy" mất khi khung hình đầu bị khựng */
 const MAX_FRAME_DELTA = 1 / 30;
+/** Tổng thời gian một lần ném (giữ như trước: ~1,33 s) */
+const ROLL_S = 1 / 0.75;
+/** Gia tốc rơi (đơn vị/giây²) — lớn hơn thực tế cho cú ném gọn, dứt khoát */
+const GRAVITY = 26;
+/** Hệ số nảy khi chạm mặt bàn */
+const BOUNCE = 0.42;
 
 // Bảng ma trận góc xoay chuẩn (+Y là mặt trên cùng)
 const FACE_ROTATIONS: Record<number, [number, number, number]> = {
@@ -148,15 +154,24 @@ const SingleDice = forwardRef<Dice3DRef, SingleDiceProps>(
     const meshRef = useRef<THREE.Mesh>(null);
     const isRollingRef = useRef(false);
 
-    const startQuaternionRef = useRef<THREE.Quaternion>(new THREE.Quaternion());
-    const finalQuaternionRef = useRef<THREE.Quaternion>(new THREE.Quaternion());
-    const rotationAxisRef = useRef<THREE.Vector3>(
-      new THREE.Vector3(1, 1, 0).normalize(),
-    );
-    const totalAngleRef = useRef(0);
+    /**
+     * Mô phỏng ném xúc xắc: rơi theo trọng lực + nảy (mất dần lực), lăn lộn tự do với vận tốc góc
+     * giảm sau mỗi lần chạm "mặt bàn"; nửa sau thời gian, hướng xúc xắc được kéo dần về mặt kết quả
+     * (slerp có trọng số tăng dần) nên lúc dừng đã nằm đúng mặt — không bị giật xoay ở cuối.
+     * Tổng thời gian giữ ~1,33 s như trước để khớp nhịp với phần còn lại của game.
+     */
+    const simRef = useRef({
+      t: 0,
+      y: 0,
+      vy: 0,
+      side: 1,
+      spin: new THREE.Vector3(),
+      qFree: new THREE.Quaternion(),
+      qTarget: new THREE.Quaternion(),
+    });
     /** Tái sử dụng mỗi khung hình (không tạo object mới -> giảm GC giật) */
-    const qDeltaRef = useRef(new THREE.Quaternion());
-    const rollProgressRef = useRef(0);
+    const tmpQ = useRef(new THREE.Quaternion());
+    const tmpV = useRef(new THREE.Vector3());
 
     // Cập nhật vị trí mặt khi khởi tạo
     useEffect(() => {
@@ -193,44 +208,24 @@ const SingleDice = forwardRef<Dice3DRef, SingleDiceProps>(
       onRollEndRef.current = onRollEnd;
     }, [onRollEnd]);
 
-    /** Bắt đầu lắc tới mặt `targetValue` (trả về false nếu mesh chưa sẵn sàng) */
+    /** Bắt đầu ném tới mặt `targetValue` (trả về false nếu mesh chưa sẵn sàng) */
     const startRoll = (targetValue: number): boolean => {
-      if (!meshRef.current) return false;
-
+      const mesh = meshRef.current;
+      if (!mesh) return false;
+      const sim = simRef.current;
       isRollingRef.current = true;
-      rollProgressRef.current = 0;
-
-      // 1. Lưu lại Quaternion hiện tại làm điểm xuất phát
-      const qStart = meshRef.current.quaternion.clone();
-      startQuaternionRef.current.copy(qStart);
-
-      // 2. Tạo Quaternion đích
+      sim.t = 0;
+      // ném từ trên cao, lệch sang bên (xúc xắc trái bay từ trái, phải bay từ phải)
+      sim.side = position[0] < 0 ? -1 : 1;
+      sim.y = 1.3;
+      sim.vy = 1.2;
+      sim.spin
+        .set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5)
+        .normalize()
+        .multiplyScalar(17 + Math.random() * 6);
+      sim.qFree.copy(mesh.quaternion);
       const rot = FACE_ROTATIONS[targetValue] || [0, 0, 0];
-      const qTarget = new THREE.Quaternion().setFromEuler(
-        new THREE.Euler(...rot),
-      );
-      finalQuaternionRef.current.copy(qTarget);
-
-      // 3. Tính Quaternion chênh lệch từ Start tới Target: qDiff = qTarget * qStart^-1
-      const qDiff = qTarget.clone().multiply(qStart.clone().invert());
-
-      // 4. Trích xuất trục xoay (Axis) và góc xoay chênh lệch ngắn nhất (Angle)
-      const axis = new THREE.Vector3();
-      let angle = 2 * Math.acos(Math.min(Math.max(qDiff.w, -1), 1));
-
-      if (angle < 0.001) {
-        // Nếu xoay cùng 1 mặt, chọn 1 trục chéo ngẫu nhiên để lộn 3 vòng
-        axis.set(1, 1, 0).normalize();
-        angle = 0;
-      } else {
-        axis.set(qDiff.x, qDiff.y, qDiff.z).normalize();
-      }
-
-      rotationAxisRef.current = axis;
-
-      // 5. Tổng góc quay = 3 VÒNG ĐẦY ĐỦ (3 * 2PI = 6PI) + Góc chênh lệch tới đích
-      const EXTRA_ROUNDS = 3;
-      totalAngleRef.current = EXTRA_ROUNDS * Math.PI * 2 + angle;
+      sim.qTarget.setFromEuler(new THREE.Euler(...rot));
       return true;
     };
 
@@ -250,43 +245,54 @@ const SingleDice = forwardRef<Dice3DRef, SingleDiceProps>(
     }, [rollId]);
 
     useFrame((_, delta) => {
-      if (!meshRef.current || !isRollingRef.current) return;
+      const mesh = meshRef.current;
+      if (!mesh || !isRollingRef.current) return;
+      const sim = simRef.current;
+      const dt = Math.min(delta, MAX_FRAME_DELTA);
+      sim.t += dt;
+      const k = Math.min(sim.t / ROLL_S, 1);
 
-      // Thời gian xoay khoảng 1.2 - 1.5 giây
-      rollProgressRef.current += Math.min(delta, MAX_FRAME_DELTA) * 0.75;
-      const t = Math.min(rollProgressRef.current, 1);
-
-      // Hàm Ease-Out giúp lúc đầu xoay rất nhanh, về cuối chậm dần mượt mà
-      const easeOut = 1 - Math.pow(1 - t, 3);
-
-      // Góc hiện tại tại thời điểm t
-      const currentAngle = totalAngleRef.current * easeOut;
-
-      // Tính Quaternion xoay thêm từ điểm xuất phát
-      const qDelta = qDeltaRef.current.setFromAxisAngle(
-        rotationAxisRef.current,
-        currentAngle,
+      // Rơi + nảy
+      sim.vy -= GRAVITY * dt;
+      sim.y += sim.vy * dt;
+      if (sim.y < 0) {
+        sim.y = 0;
+        sim.vy = -sim.vy * BOUNCE;
+        sim.spin.multiplyScalar(0.55);
+      }
+      sim.spin.multiplyScalar(Math.exp(-1.6 * dt));
+      // Ngang: trượt từ bên về chỗ dừng (chậm dần)
+      const slide = Math.pow(1 - k, 2.2);
+      mesh.position.set(
+        position[0] + sim.side * 0.7 * slide,
+        position[1] + sim.y * (1 - k * k),
+        position[2] - 0.4 * slide,
       );
 
-      // Cập nhật góc cho Mesh: Start * Delta
-      meshRef.current.quaternion.copy(
-        qDelta.multiply(startQuaternionRef.current),
-      );
+      // Lăn tự do theo vận tốc góc
+      const speed = sim.spin.length();
+      if (speed > 1e-4) {
+        tmpQ.current.setFromAxisAngle(
+          tmpV.current.copy(sim.spin).divideScalar(speed),
+          speed * dt,
+        );
+        sim.qFree.premultiply(tmpQ.current);
+      }
+      // Kéo dần về mặt kết quả
+      const w = k < 0.45 ? 0 : Math.min(1, (k - 0.45) / 0.5);
+      const ease = w * w * (3 - 2 * w);
+      mesh.quaternion.copy(sim.qFree).slerp(sim.qTarget, ease);
 
-      // Khi hoàn thành
-      if (t >= 1) {
-        meshRef.current.quaternion.copy(finalQuaternionRef.current);
+      if (k >= 1) {
+        mesh.position.set(position[0], position[1], position[2]);
+        mesh.quaternion.copy(sim.qTarget);
         isRollingRef.current = false;
         onRollEndRef.current?.();
       }
     });
 
     return (
-      <mesh
-        ref={meshRef}
-        position={position}
-        material={materials}
-      >
+      <mesh ref={meshRef} position={position} material={materials}>
         {/* Xúc xắc bo tròn (giữ nguyên nhóm mặt để map 6 texture) */}
         <primitive object={roundedGeometry} attach="geometry" />
       </mesh>

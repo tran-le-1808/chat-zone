@@ -49,6 +49,49 @@ import {
   shouldPayBail,
   type BotView,
 } from "../_lib/bot";
+import {
+  BOT_QUIZ_ACCURACY,
+  pickQuestion,
+  questionById,
+  QUIZ_ANSWER_MS,
+  QUIZ_HINT_BASE,
+  QUIZ_RESULT_MS,
+  tileHasQuiz,
+  type QuizHintKind,
+} from "../_lib/quiz";
+import {
+  bailFor,
+  bankPrice,
+  botPickSkill,
+  buyoutPrice,
+  isSkillId,
+  jailTurnsFor,
+  ownerRentMul,
+  rentToPay,
+  rollSkillOptions,
+  salaryFor,
+  skillDue,
+  SKILL_PICK_MS,
+  SKILLS,
+  taxExempt,
+  turnIncome,
+  type SkillId,
+  type SkillPick,
+} from "../_lib/skills";
+import { roundsFinished, standings } from "../_lib/rules";
+import {
+  botPickDestroy,
+  botPickUpgrade,
+  destroyTargets,
+  downgrade,
+  levelName,
+  levelOf,
+  MAX_SHIELDS,
+  upgrade,
+  upgradeCost,
+  upgradeTargets,
+  type TilePick,
+} from "../_lib/tileActions";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -69,10 +112,8 @@ interface GameContextType {
   setShowJailModal: (show: boolean) => void;
   drawnCard: GameCard | null;
   setDrawnCard: (card: GameCard | null) => void;
-  taxNotification: { message: string; amount?: number } | null;
-  setTaxNotification: React.Dispatch<
-    React.SetStateAction<{ message: string; amount?: number } | null>
-  >;
+  taxNotification: TaxNotice;
+  setTaxNotification: React.Dispatch<React.SetStateAction<TaxNotice>>;
   calculateTileRent: (tile: TileData) => number;
   handleTravelToTile: (targetTileIdx: number) => Promise<void>;
   handleRollComplete: (
@@ -116,6 +157,43 @@ interface GameContextType {
   /** Lựa chọn của mình trong ván Oẳn tù tì hiện tại (chỉ máy mình biết) */
   myRpsChoice: RpsChoice | null;
   handleRpsChoose: (choice: RpsChoice) => void;
+  // ---- Câu đố (tuỳ chọn phòng) ----
+  quizEnabled: boolean;
+  quizGame: QuizGame | null;
+  /** Giá các gợi ý (đã nhân hệ số tiền khởi điểm) */
+  quizHintCost: Record<QuizHintKind, number>;
+  handleQuizAnswer: (choice: number) => void;
+  handleQuizHint: (kind: QuizHintKind) => void;
+  // ---- Kỹ năng nhân vật ----
+  skillPick: SkillPick | null;
+  handleSkillPick: (skill: SkillId) => void;
+  // ---- Chọn ô (phá nhà đối thủ / nâng cấp ở ô Bắt đầu) ----
+  tilePick: TilePick | null;
+  /** tileId = null: bỏ qua */
+  handleTilePick: (tileId: number | null) => void;
+}
+
+/** Câu đố đang hỏi (đồng bộ cho mọi người) */
+export interface QuizGame {
+  id: number;
+  playerId: number;
+  tileId: number;
+  /** mã câu hỏi trong _lib/quiz */
+  qid: string;
+  /** xúc xắc đã lắc: trả lời đúng thì đi theo số này */
+  d1: number;
+  d2: number;
+  deadline: number;
+  phase: "asking" | "result";
+  /** các đáp án đã bị loại nhờ gợi ý */
+  eliminated: number[];
+  clue: boolean;
+  letter: boolean;
+  /** tổng tiền đã mua gợi ý */
+  spent: number;
+  /** chỉ có khi đã trả lời; -1 = hết giờ */
+  choice?: number;
+  correct?: boolean;
 }
 
 /** Thông báo trả tiền thuê (mọi người đều thấy, tự ẩn sau RENT_NOTICE_MS) */
@@ -148,7 +226,14 @@ export interface LastRoll {
 }
 
 export type TurnPhase =
-  "none" | "roll" | "buy" | "festival" | "sell" | "travel";
+  | "none"
+  | "roll"
+  | "buy"
+  | "festival"
+  | "sell"
+  | "travel"
+  | "skill"
+  | "tilepick";
 
 // ===== Mini game Oẳn tù tì =====
 export type RpsChoice = "rock" | "paper" | "scissors";
@@ -236,7 +321,15 @@ interface PendingFinish {
   forceEndTurn: boolean;
 }
 
-type TaxNotice = { message: string; amount?: number } | null;
+type TaxNotice = {
+  message: string;
+  amount?: number;
+  /** tiêu đề & biểu tượng tuỳ chỉnh (thông báo thẻ hành động) */
+  title?: string;
+  icon?: string;
+  /** thời gian hiển thị (ms) — để thanh đếm ngược khớp */
+  ms?: number;
+} | null;
 
 /** Bản cập nhật host gửi đi: chỉ chứa các trường đã thay đổi */
 type SnapshotPatch = Partial<GameSnapshot> & { v: 1 };
@@ -267,6 +360,9 @@ export interface GameSnapshot {
   lastRoll: LastRoll | null;
   rpsGame: RpsGame | null;
   xocGame: XocGame | null;
+  quizGame?: QuizGame | null;
+  skillPick?: SkillPick | null;
+  tilePick?: TilePick | null;
   /** Số thứ tự bản cập nhật (để phát hiện bị lỡ bản cập nhật) */
   rev?: number;
   /** true = bản đầy đủ (không phải chỉ phần thay đổi) */
@@ -302,6 +398,8 @@ export const buildOnlinePlayers = (
 
 /** Thời điểm hiện tại (tách ra hàm riêng để dùng trong các hàm xử lý sự kiện) */
 const nowMs = () => Date.now();
+/** Giá trả đối thủ khi mua lại (kỹ năng Thâu Tóm) */
+const buyoutPriceOf = buyoutPrice;
 const randomDie = () => Math.floor(Math.random() * 6) + 1;
 const pickRandom = <T,>(list: T[]): T | undefined =>
   list[Math.floor(Math.random() * list.length)];
@@ -331,7 +429,11 @@ export function GameProvider({
   const moveSeqRef = useRef(0);
   // Ô Nhà Tù lấy theo dữ liệu bàn cờ (32 ô: ô 8) — không viết cứng số ô
   const jailIndex = useMemo(
-    () => Math.max(0, board.findIndex((t) => t.type === "JAIL")),
+    () =>
+      Math.max(
+        0,
+        board.findIndex((t) => t.type === "JAIL"),
+      ),
     [board],
   );
   const [players, setPlayers] = useState<Player[]>(
@@ -396,6 +498,28 @@ export function GameProvider({
   const [rpsGame, setRpsGame] = useState<RpsGame | null>(snap?.rpsGame ?? null);
   // Ván xóc đĩa đang diễn ra (đồng bộ)
   const [xocGame, setXocGame] = useState<XocGame | null>(snap?.xocGame ?? null);
+  const [quizGame, setQuizGame] = useState<QuizGame | null>(
+    snap?.quizGame ?? null,
+  );
+  // Đang chọn kỹ năng (đồng bộ)
+  const [skillPick, setSkillPick] = useState<SkillPick | null>(
+    snap?.skillPick ?? null,
+  );
+  // Đang chọn ô (phá nhà / nâng cấp) — đồng bộ
+  const [tilePick, setTilePick] = useState<TilePick | null>(
+    snap?.tilePick ?? null,
+  );
+  /** Câu hỏi vừa hỏi gần đây (tránh hỏi lặp) */
+  const recentQuizRef = useRef<string[]>([]);
+  const quizEnabled = !!online?.settings.quiz;
+  const quizHintCost = useMemo(
+    () => ({
+      letter: roundMoney(QUIZ_HINT_BASE.letter * economy.scale),
+      eliminate: roundMoney(QUIZ_HINT_BASE.eliminate * economy.scale),
+      clue: roundMoney(QUIZ_HINT_BASE.clue * economy.scale),
+    }),
+    [economy.scale],
+  );
   // Lựa chọn bí mật: chỉ host giữ, KHÔNG gửi cho ai cho tới khi lật bài
   const rpsChoicesRef = useRef<Record<number, RpsChoice>>({});
   // Lựa chọn của chính mình (để hiển thị trên máy mình)
@@ -470,7 +594,9 @@ export function GameProvider({
     }
 
     if (tile.isFestival) baseRent *= 2;
-    return baseRent;
+    // Kỹ năng của chủ đất (Chủ Đất Khó Tính, Đại Lễ Hội)
+    const owner = players.find((p) => p.id === tile.ownerId);
+    return roundMoney(baseRent * ownerRentMul(owner, tile));
   };
 
   const nextTurn = (latestPlayers?: Player[]) => {
@@ -482,12 +608,6 @@ export function GameProvider({
     const playersList = latestPlayers || players;
     const currentPlayerId = currPlayer.id;
 
-    setPlayers((prev) =>
-      prev.map((p) =>
-        p.id === currentPlayerId ? { ...p, doublesCount: 0 } : p,
-      ),
-    );
-
     let nextIdx = (activePlayerIndex + 1) % playersList.length;
 
     let guard = 0;
@@ -495,6 +615,38 @@ export function GameProvider({
       nextIdx = (nextIdx + 1) % playersList.length;
       guard++;
     }
+    const nextId = playersList[nextIdx]?.id;
+
+    // Hết 30 vòng: ai nhiều tiền nhất thắng (không chuyển lượt nữa)
+    const afterTurn = playersList.map((p) =>
+      p.id === currentPlayerId ? { ...p, turns: (p.turns ?? 0) + 1 } : p,
+    );
+    if (roundsFinished(afterTurn)) {
+      setPlayers((prev) =>
+        prev.map((p) =>
+          p.id === currentPlayerId
+            ? { ...p, doublesCount: 0, turns: (p.turns ?? 0) + 1 }
+            : p,
+        ),
+      );
+      const top = standings(afterTurn, board)[0];
+      if (top) setWinnerId(top.id);
+      return;
+    }
+
+    // Người vừa đi xong: +1 lượt (mốc chọn kỹ năng); người tới lượt: tiền Thần Tài
+    setPlayers((prev) =>
+      prev.map((p) => {
+        let q = p;
+        if (p.id === currentPlayerId)
+          q = { ...q, doublesCount: 0, turns: (p.turns ?? 0) + 1 };
+        if (p.id === nextId) {
+          const bonus = turnIncome(p, economy.scale);
+          if (bonus > 0) q = { ...q, money: q.money + bonus };
+        }
+        return q;
+      }),
+    );
 
     setActivePlayerIndex(nextIdx);
   };
@@ -673,33 +825,37 @@ export function GameProvider({
     // Nhịp đi: bước đầu chậm hơn, bước cuối chậm hơn & có đà, tổng <= 3.2 s (xem stepTimeline.ts).
     // Hoạt ảnh (SmoothPawn) đọc cùng bảng thời lượng này nên nhịp logic và hình ảnh khớp nhau.
     const speed = getMoveSpeed();
-    const durs = buildStepDurations(steps, playerId, ++moveSeqRef.current, speed);
+    const durs = buildStepDurations(
+      steps,
+      playerId,
+      ++moveSeqRef.current,
+      speed,
+    );
     setMoveHint(playerId, durs);
     // Chờ xúc xắc dừng hẳn + quân quay đầu theo hướng đi rồi mới nhảy
     await sleep(speed === "instant" ? 0 : PAWN_TURN_MS);
 
+    // CHỈ ĐỔI VỊ TRÍ MỘT LẦN: quân cờ tự đi liền mạch qua từng ô tới đích (SmoothPawn).
+    // Trước đây cập nhật mỗi ô (~6 lần/giây) làm dựng lại cả màn hình -> giật khi đi.
+    const start = currentPos;
+    currentPos = (start + steps) % board.length;
+    const dest = currentPos;
+    setPlayers((prev) =>
+      prev.map((p) => (p.id === playerId ? { ...p, tileIndex: dest } : p)),
+    );
     for (let i = 0; i < steps; i++) {
-      // Bước cuối: báo "landing" trước để hoạt ảnh nhảy cao hơn / chạm đất mạnh hơn
-      if (i === steps - 1) {
-        setPawnStates((prev) => ({ ...prev, [playerId]: "landing" }));
-      }
-      currentPos = (currentPos + 1) % board.length;
-
-      if (currentPos === 0) {
+      // chờ đúng nhịp từng bước của hoạt ảnh
+      await sleep(durs[i] * 1000);
+      // vừa chạm ô XUẤT PHÁT: nhận lương đúng lúc quân đi qua
+      if ((start + i + 1) % board.length === 0) {
         setPlayers((prev) =>
           prev.map((p) =>
-            p.id === playerId ? { ...p, money: p.money + economy.goSalary } : p,
+            p.id === playerId
+              ? { ...p, money: p.money + salaryFor(p, economy.goSalary) }
+              : p,
           ),
         );
       }
-
-      setPlayers((prev) =>
-        prev.map((p) =>
-          p.id === playerId ? { ...p, tileIndex: currentPos } : p,
-        ),
-      );
-      // Mỗi ô 1 cú nhảy: chờ hết thời lượng bước này rồi mới sang bước kế
-      await sleep(durs[i] * 1000);
     }
 
     // Chờ cú đáp cuối hồi phục xong rồi mới hiện cửa sổ mua đất / trả tiền / lá bài
@@ -783,6 +939,60 @@ export function GameProvider({
         finish();
         return;
       }
+      case "DESTROY_HOUSE": {
+        const options = destroyTargets(board, playerId);
+        if (options.length === 0) {
+          noticeThenFinish(playerId, isDouble, {
+            icon: "💣",
+            title: "Đòn phá hoại",
+            message: "Đối thủ chưa có công trình nào để phá.",
+          });
+          return;
+        }
+        setTilePick({
+          id: nowMs(),
+          playerId,
+          mode: "destroy",
+          options,
+          isDouble,
+        });
+        return;
+      }
+      case "PROTECT": {
+        setPlayers((prev) =>
+          prev.map((p) =>
+            p.id === playerId
+              ? { ...p, shield: Math.min(MAX_SHIELDS, (p.shield ?? 0) + 1) }
+              : p,
+          ),
+        );
+        finish();
+        return;
+      }
+      case "HOST_FESTIVAL": {
+        const owned = board.some(
+          (t) => t.ownerId === playerId && t.type === "PROPERTY",
+        );
+        if (!owned) {
+          noticeThenFinish(playerId, isDouble, {
+            icon: "🎉",
+            title: "Tổ chức lễ hội",
+            message: "Bạn chưa có ô đất nào để tổ chức lễ hội.",
+          });
+          return;
+        }
+        setShowFestivalModal(true);
+        return;
+      }
+      case "TELEPORT": {
+        // Bật quyền bay: lượt chuyển sang pha "travel" (chọn ô trên bàn cờ như ô Du lịch)
+        setPlayers((prev) =>
+          prev.map((p) =>
+            p.id === playerId ? { ...p, canTeleport: true } : p,
+          ),
+        );
+        return;
+      }
       case "MOVE_TO_TRAVEL": {
         const travelTiles = board.filter((tile) => tile.type === "TRAVEL");
         if (travelTiles.length === 0) {
@@ -811,7 +1021,7 @@ export function GameProvider({
                 ...p,
                 tileIndex: jailIndex,
                 inJail: true,
-                jailTurns: 2,
+                jailTurns: jailTurnsFor(p),
                 doublesCount: 0,
                 canTeleport: false,
               }
@@ -823,6 +1033,20 @@ export function GameProvider({
         return;
       }
     }
+  };
+
+  /** Hiện thông báo ngắn (dùng chung hộp thông báo thuế) rồi kết thúc hành động */
+  const noticeThenFinish = (
+    playerId: number,
+    isDouble: boolean,
+    notice: NonNullable<TaxNotice>,
+    ms = 2600,
+  ) => {
+    setTaxNotification({ ...notice, ms });
+    setTimeout(() => {
+      setTaxNotification(null);
+      finishActionOrContinue(playerId, isDouble);
+    }, ms);
   };
 
   const resolveTileAction = (
@@ -843,7 +1067,7 @@ export function GameProvider({
               ...p,
               tileIndex: jailIndex,
               inJail: true,
-              jailTurns: 2,
+              jailTurns: jailTurnsFor(p),
               doublesCount: 0,
               canTeleport: false,
             }
@@ -851,6 +1075,23 @@ export function GameProvider({
       );
       setPlayers(updatedPlayers);
       finishActionOrContinue(playerId, false, true, updatedPlayers);
+      return;
+    }
+
+    // Đứng đúng ô Bắt đầu: được chọn 1 ô đất của mình để xây thêm 1 cấp
+    if (tile.type === "GO") {
+      const options = upgradeTargets(board, playerId);
+      if (options.length > 0) {
+        setTilePick({
+          id: nowMs(),
+          playerId,
+          mode: "upgrade",
+          options,
+          isDouble,
+        });
+        return;
+      }
+      finishActionOrContinue(playerId, isDouble);
       return;
     }
 
@@ -878,7 +1119,8 @@ export function GameProvider({
       // ====================================================
       // BƯỚC 1: XỬ LÝ KHI VÀO Ô CỦA NGƯỜI CHƠI KHÁC (NGƯỜI CHƠI B)
       // ====================================================
-      const rentAmount = calculateTileRent(tile);
+      // Tiền thuê thực trả: đã gồm kỹ năng chủ đất, trừ kỹ năng Áo Giáp của người trả
+      const rentAmount = rentToPay(calculateTileRent(tile), player);
 
       // Tính số tiền còn lại của A sau khi trừ tiền thuê
       const updatedPlayerAMoney = player.money - rentAmount;
@@ -925,13 +1167,13 @@ export function GameProvider({
       // BƯỚC 2: KIỂM TRA ĐỦ TIỀN MUA LẠI BẤT ĐỘNG SẢN CỦA B HAY KHÔNG
       // (Tính theo đúng giá trị B đã mua ban đầu)
       // ====================================================
-      let buyoutPrice = tile.landPrice;
-      if (tile.houses === 1) buyoutPrice = tile.house1Price;
-      else if (tile.houses === 2) buyoutPrice = tile.house2Price;
-      else if (tile.houses === 3) buyoutPrice = tile.house3Price;
+      let buyoutPriceBase = tile.landPrice;
+      if (tile.houses === 1) buyoutPriceBase = tile.house1Price;
+      else if (tile.houses === 2) buyoutPriceBase = tile.house2Price;
+      else if (tile.houses === 3) buyoutPriceBase = tile.house3Price;
 
-      // So sánh tiền còn lại của A với giá mua lại
-      if (updatedPlayerAMoney >= buyoutPrice) {
+      // So sánh tiền còn lại của A với giá mua lại (kỹ năng Thâu Tóm giảm giá)
+      if (updatedPlayerAMoney >= buyoutPriceOf(player, buyoutPriceBase)) {
         setShowBuyModal(true); // Đủ tiền -> Hiện modal mua lại
       } else {
         finishActionOrContinue(playerId, isDouble);
@@ -946,7 +1188,17 @@ export function GameProvider({
           (t.type === "PROPERTY" || t.type === "STATION"),
       );
 
-      if (playerProperties.length === 0) {
+      if (taxExempt(player)) {
+        setTaxNotification({
+          icon: SKILLS.taxfree.icon,
+          title: "Miễn thuế",
+          message: "Kỹ năng Miễn Thuế: bạn không phải nộp thuế.",
+        });
+        setTimeout(() => {
+          setTaxNotification(null);
+          finishActionOrContinue(playerId, isDouble);
+        }, 2000);
+      } else if (playerProperties.length === 0) {
         const msg = "Bạn chưa có nhà để đóng thuế";
         setTaxNotification({ message: msg });
         setTimeout(() => {
@@ -1050,7 +1302,9 @@ export function GameProvider({
           ? {
               ...p,
               tileIndex: targetTileIdx,
-              money: passesGo ? p.money + economy.goSalary : p.money,
+              money: passesGo
+                ? p.money + salaryFor(p, economy.goSalary)
+                : p.money,
               canTeleport: false,
               doublesCount: 0,
             }
@@ -1126,7 +1380,7 @@ export function GameProvider({
                 ...p,
                 tileIndex: jailIndex,
                 inJail: true,
-                jailTurns: 2,
+                jailTurns: jailTurnsFor(p),
                 doublesCount: 0,
               }
             : p,
@@ -1164,8 +1418,11 @@ export function GameProvider({
     const isOpponentProperty =
       previousOwnerId !== undefined && previousOwnerId !== currPlayer.id;
 
-    if (currentTile.type === "STATION") {
+    if (currentTile.type === "STATION" && !isOpponentProperty) {
       cost = currentTile.landPrice;
+    } else if (currentTile.type === "STATION") {
+      cost = currentTile.landPrice;
+      moneyToPreviousOwner = currentTile.landPrice;
     } else if (previousOwnerId === undefined) {
       // 1. MUA ĐẤT TRỐNG CỦA NGÂN HÀNG
       if (targetLevel === "land") cost = currentTile.landPrice;
@@ -1237,6 +1494,15 @@ export function GameProvider({
       }
     }
 
+    // Kỹ năng: Kiến Trúc Sư (giá trả ngân hàng), Thâu Tóm (giá trả đối thủ)
+    if (isOpponentProperty) {
+      const toOwner = buyoutPriceOf(currPlayer, moneyToPreviousOwner);
+      cost = toOwner + bankPrice(currPlayer, cost - moneyToPreviousOwner);
+      moneyToPreviousOwner = toOwner;
+    } else {
+      cost = bankPrice(currPlayer, cost);
+    }
+
     // Kiểm tra số dư người mua (A)
     if (currPlayer.money < cost) {
       return false;
@@ -1298,7 +1564,7 @@ export function GameProvider({
   };
 
   const handlePayJailBail = () => {
-    const BAIL_COST = economy.jailBail;
+    const BAIL_COST = bailFor(currPlayer, economy.jailBail);
     if (currPlayer.money < BAIL_COST) {
       return;
     }
@@ -1383,10 +1649,17 @@ export function GameProvider({
   /** Pha hiện tại của lượt chơi (để tính giờ & tự động đi khi AFK) */
   const turnPhase: TurnPhase = (() => {
     // Đang chơi Oẳn tù tì: ván có đồng hồ riêng, không tính giờ lượt
-    if (rpsGame || xocGame) return "none";
+    if (rpsGame || xocGame || quizGame) return "none";
     if (winnerId !== null || bankruptNotice || currPlayer.isBankrupt)
       return "none";
-    if (pawnStates[currPlayer.id] === "moving" || pawnStates[currPlayer.id] === "landing") return "none";
+    if (
+      pawnStates[currPlayer.id] === "moving" ||
+      pawnStates[currPlayer.id] === "landing"
+    )
+      return "none";
+    // Đầu lượt ở mốc 0 / 10 / 20: chọn kỹ năng trước khi lắc
+    if (skillPick?.playerId === currPlayer.id) return "skill";
+    if (tilePick?.playerId === currPlayer.id) return "tilepick";
     if (showSellModal) return "sell";
     if (pendingFinish || taxNotification) return "none";
     if (showBuyModal) return "buy";
@@ -1454,6 +1727,16 @@ export function GameProvider({
       case "sell":
         performAction("autoSell");
         return;
+      case "skill":
+        if (skillPick)
+          performAction("skillPick", {
+            skill: botPickSkill(skillPick.options, "easy"),
+          });
+        return;
+      case "tilepick":
+        // hết giờ: bỏ qua (không tự phá / tự tiêu tiền thay người chơi)
+        performAction("tilePick", { tileId: null });
+        return;
       case "travel": {
         const options = board
           .map((t) => t.id)
@@ -1485,7 +1768,7 @@ export function GameProvider({
         if (
           currPlayer.inJail &&
           currPlayer.jailTurns > 0 &&
-          shouldPayBail(v, economy.jailBail)
+          shouldPayBail(v, bailFor(currPlayer, economy.jailBail))
         ) {
           performAction("payBail");
           return;
@@ -1510,6 +1793,31 @@ export function GameProvider({
       case "travel":
         performAction("travel", { tileId: chooseTravel(v) });
         return;
+      case "skill":
+        if (skillPick)
+          performAction("skillPick", {
+            skill: botPickSkill(skillPick.options, currPlayer.botLevel),
+          });
+        return;
+      case "tilepick": {
+        if (!tilePick) return;
+        const tileId =
+          tilePick.mode === "destroy"
+            ? botPickDestroy(
+                board,
+                tilePick.options,
+                (id) => players.find((p) => p.id === id)?.shield ?? 0,
+              )
+            : botPickUpgrade(
+                board,
+                tilePick.options,
+                currPlayer.money,
+                (online?.settings.startingMoney ?? 10000) * 0.25,
+                (t) => bankPrice(currPlayer, upgradeCost(t)),
+              );
+        performAction("tilePick", { tileId });
+        return;
+      }
     }
   };
 
@@ -1755,6 +2063,149 @@ export function GameProvider({
     finishActionOrContinue(starterId, isDouble);
   };
 
+  // =====================================================================
+  // CÂU ĐỐ (host điều khiển) — tuỳ chọn phòng
+  // =====================================================================
+
+  /** Hỏi câu đố về ô đang đứng; xúc xắc được giữ lại, đúng mới đi */
+  const startQuiz = (d1: number, d2: number) => {
+    const q = pickQuestion(currentTile, recentQuizRef.current);
+    if (!q) {
+      void handleRollComplete(d1 + d2, d1, d2);
+      return;
+    }
+    recentQuizRef.current = [...recentQuizRef.current.slice(-14), q.id];
+    setQuizGame({
+      id: nowMs(),
+      playerId: currPlayer.id,
+      tileId: currentTile.id,
+      qid: q.id,
+      d1,
+      d2,
+      deadline: nowMs() + QUIZ_ANSWER_MS,
+      phase: "asking",
+      eliminated: [],
+      clue: false,
+      letter: false,
+      spent: 0,
+    });
+  };
+
+  /** Chốt đáp án (-1 = hết giờ) -> hiện kết quả cho mọi người */
+  const answerQuiz = (choice: number) => {
+    if (!quizGame || quizGame.phase !== "asking") return;
+    const q = questionById(quizGame.qid);
+    setQuizGame({
+      ...quizGame,
+      phase: "result",
+      choice,
+      correct: !!q && choice === q.correct,
+      deadline: nowMs() + QUIZ_RESULT_MS,
+    });
+  };
+
+  /** Mua gợi ý: trừ tiền ngay; mỗi loại mua được 1 lần */
+  const buyQuizHint = (kind: QuizHintKind) => {
+    if (!quizGame || quizGame.phase !== "asking") return;
+    const q = questionById(quizGame.qid);
+    const p = players.find((x) => x.id === quizGame.playerId);
+    const cost = quizHintCost[kind];
+    if (!q || !p || p.money < cost) return;
+    if (kind === "clue" && quizGame.clue) return;
+    if (kind === "letter" && quizGame.letter) return;
+    let eliminated = quizGame.eliminated;
+    if (kind === "eliminate") {
+      if (eliminated.length > 0) return;
+      const wrong = [0, 1, 2].filter((i) => i !== q.correct);
+      const pick = pickRandom(wrong);
+      if (pick === undefined) return;
+      eliminated = [pick];
+    }
+    setPlayers((prev) =>
+      prev.map((x) => (x.id === p.id ? { ...x, money: x.money - cost } : x)),
+    );
+    setQuizGame({
+      ...quizGame,
+      eliminated,
+      clue: quizGame.clue || kind === "clue",
+      letter: quizGame.letter || kind === "letter",
+      spent: quizGame.spent + cost,
+    });
+  };
+
+  /** Hết thời gian xem kết quả: đúng -> đi theo xúc xắc; sai -> mất lượt */
+  const endQuiz = (gameId: number) => {
+    if (!quizGame || quizGame.id !== gameId || quizGame.phase !== "result")
+      return;
+    const { correct, d1, d2, playerId } = quizGame;
+    setQuizGame(null);
+    if (correct) void handleRollComplete(d1 + d2, d1, d2);
+    else finishActionOrContinue(playerId, false, true);
+  };
+
+  /** Chốt lựa chọn ô (null = bỏ qua) */
+  const applyTilePick = (tileId: number | null) => {
+    if (!tilePick) return;
+    const { playerId, isDouble, mode } = tilePick;
+    setTilePick(null);
+    if (tileId === null) {
+      finishActionOrContinue(playerId, isDouble);
+      return;
+    }
+    const tile = board[tileId];
+    const me = players.find((p) => p.id === playerId);
+    if (!tile || !me) {
+      finishActionOrContinue(playerId, isDouble);
+      return;
+    }
+    if (mode === "upgrade") {
+      const cost = bankPrice(me, upgradeCost(tile));
+      if (me.money < cost) {
+        finishActionOrContinue(playerId, isDouble);
+        return;
+      }
+      setPlayers((prev) =>
+        prev.map((p) =>
+          p.id === playerId ? { ...p, money: p.money - cost } : p,
+        ),
+      );
+      setBoard((prev) => prev.map((t) => (t.id === tileId ? upgrade(t) : t)));
+      noticeThenFinish(
+        playerId,
+        isDouble,
+        {
+          icon: "🏗️",
+          title: "Nâng cấp công trình",
+          message: `${me.name} nâng ${tile.name} lên ${levelName(levelOf(tile) + 1)}.`,
+          amount: cost,
+        },
+        2200,
+      );
+      return;
+    }
+    // Phá nhà đối thủ: bùa hộ mệnh chặn
+    const owner = players.find((p) => p.id === tile.ownerId);
+    if (owner && (owner.shield ?? 0) > 0) {
+      setPlayers((prev) =>
+        prev.map((p) =>
+          p.id === owner.id ? { ...p, shield: (p.shield ?? 1) - 1 } : p,
+        ),
+      );
+      noticeThenFinish(playerId, isDouble, {
+        icon: "🔰",
+        title: "Bị chặn!",
+        message: `Bùa hộ mệnh của ${owner.name} đã chặn đòn phá ${tile.name}.`,
+      });
+      return;
+    }
+    setBoard((prev) => prev.map((t) => (t.id === tileId ? downgrade(t) : t)));
+    noticeThenFinish(playerId, isDouble, {
+      icon: "💣",
+      title: "Phá nhà thành công",
+      message: `${tile.name} của ${owner?.name ?? "đối thủ"} còn ${levelName(levelOf(tile) - 1)}.`,
+    });
+  };
+
   /** Thực hiện 1 thao tác (chỉ chạy ở host) */
   const performAction = (
     type: GameActionType,
@@ -1777,11 +2228,77 @@ export function GameProvider({
         if (isRpsChoice(data.choice))
           chooseRps(actorId ?? currPlayer.id, data.choice);
         return;
+      case "tilePick": {
+        if (
+          turnPhase !== "tilepick" ||
+          !tilePick ||
+          tilePick.playerId !== currPlayer.id
+        )
+          return;
+        const tileId = data.tileId;
+        if (tileId === null || tileId === undefined) {
+          if (acquireLock()) applyTilePick(null);
+          return;
+        }
+        if (
+          typeof tileId !== "number" ||
+          !tilePick.options.includes(tileId) ||
+          !acquireLock()
+        )
+          return;
+        applyTilePick(tileId);
+        return;
+      }
+      case "skillPick": {
+        const skill = data.skill;
+        if (
+          turnPhase !== "skill" ||
+          !skillPick ||
+          skillPick.playerId !== currPlayer.id ||
+          !isSkillId(skill) ||
+          !skillPick.options.includes(skill) ||
+          !acquireLock()
+        )
+          return;
+        setPlayers((prev) =>
+          prev.map((p) =>
+            p.id === skillPick.playerId
+              ? { ...p, skills: [...(p.skills ?? []), skill] }
+              : p,
+          ),
+        );
+        setSkillPick(null);
+        return;
+      }
       case "roll": {
         if (turnPhase !== "roll") return;
+        // Tới mốc chọn kỹ năng: phải chọn trước khi lắc
+        if (skillDue(currPlayer)) return;
         if (!isDie(data.d1) || !isDie(data.d2)) return;
         if (!acquireLock()) return;
+        // Câu đố: đứng trên ô có luật (không ở tù) -> phải trả lời đúng mới được đi
+        if (quizEnabled && !currPlayer.inJail && tileHasQuiz(currentTile)) {
+          startQuiz(data.d1, data.d2);
+          return;
+        }
         void handleRollComplete(data.d1 + data.d2, data.d1, data.d2);
+        return;
+      }
+      case "quizAnswer": {
+        const choice = data.choice;
+        if (
+          typeof choice === "number" &&
+          Number.isInteger(choice) &&
+          choice >= 0 &&
+          choice <= 2
+        )
+          answerQuiz(choice);
+        return;
+      }
+      case "quizHint": {
+        const kind = data.kind;
+        if (kind === "letter" || kind === "eliminate" || kind === "clue")
+          buyQuizHint(kind);
         return;
       }
       case "buy": {
@@ -1819,7 +2336,7 @@ export function GameProvider({
         if (
           turnPhase === "roll" &&
           currPlayer.inJail &&
-          currPlayer.money >= economy.jailBail &&
+          currPlayer.money >= bailFor(currPlayer, economy.jailBail) &&
           acquireLock()
         )
           handlePayJailBail();
@@ -1895,6 +2412,8 @@ export function GameProvider({
     botAct,
     botMiniGames,
     cardSeq,
+    answerQuiz,
+    endQuiz,
   });
   useEffect(() => {
     latestRef.current = {
@@ -1912,6 +2431,8 @@ export function GameProvider({
       botAct,
       botMiniGames,
       cardSeq,
+      answerQuiz,
+      endQuiz,
     };
   });
 
@@ -1943,6 +2464,9 @@ export function GameProvider({
     if ("lastRoll" in s) setLastRoll(s.lastRoll ?? null);
     if ("rpsGame" in s) setRpsGame(s.rpsGame ?? null);
     if ("xocGame" in s) setXocGame(s.xocGame ?? null);
+    if ("quizGame" in s) setQuizGame(s.quizGame ?? null);
+    if ("skillPick" in s) setSkillPick(s.skillPick ?? null);
+    if ("tilePick" in s) setTilePick(s.tilePick ?? null);
     // Thẻ mới được rút -> hiện cho mọi người (mỗi người tự đóng thẻ của mình)
     if (s.cardSeq !== undefined && s.cardSeq !== latestRef.current.cardSeq) {
       setCardSeq(s.cardSeq);
@@ -2052,6 +2576,9 @@ export function GameProvider({
       lastRoll,
       rpsGame,
       xocGame,
+      quizGame,
+      skillPick,
+      tilePick,
     };
     const prev = lastSentRef.current;
     // Gửi bản ĐẦY ĐỦ ở lần đầu và mỗi khi đổi lượt (điểm đồng bộ lại cho mọi người)
@@ -2096,7 +2623,61 @@ export function GameProvider({
     lastRoll,
     rpsGame,
     xocGame,
+    quizGame,
+    skillPick,
+    tilePick,
   ]);
+
+  // Tới mốc chọn kỹ năng (host): mở bảng chọn 3 kỹ năng cho người đang tới lượt
+  const skillsOwned = currPlayer.skills?.length ?? 0;
+  useEffect(() => {
+    if (!isHost || skillPick || turnPhase !== "roll") return;
+    if (!skillDue(currPlayer)) return;
+    setSkillPick({
+      id: nowMs(),
+      playerId: currPlayer.id,
+      options: rollSkillOptions(currPlayer.skills ?? []),
+      deadline: nowMs() + SKILL_PICK_MS,
+      round: skillsOwned + 1,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, activePlayerIndex, turnPhase, currPlayer.turns, skillsOwned]);
+
+  // Đồng hồ câu đố (host): hết giờ trả lời -> tính sai; hiện kết quả xong -> đi / mất lượt
+  useEffect(() => {
+    if (!isHost || !quizGame) return;
+    const id = quizGame.id;
+    if (quizGame.phase === "asking") {
+      const t = setTimeout(
+        () => latestRef.current.answerQuiz(-1),
+        Math.max(0, quizGame.deadline - Date.now()),
+      );
+      return () => clearTimeout(t);
+    }
+    const t = setTimeout(() => latestRef.current.endQuiz(id), QUIZ_RESULT_MS);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, quizGame?.id, quizGame?.phase]);
+
+  // Bot trả lời câu đố: nghĩ một chút, đúng theo xác suất của độ khó
+  useEffect(() => {
+    if (!isHost || !quizGame || quizGame.phase !== "asking") return;
+    const bot = players.find((x) => x.id === quizGame.playerId)?.botLevel;
+    if (!bot) return;
+    const qid = quizGame.qid;
+    const t = setTimeout(
+      () => {
+        const q = questionById(qid);
+        if (!q) return;
+        const ok = Math.random() < BOT_QUIZ_ACCURACY[bot];
+        const wrong = [0, 1, 2].filter((i) => i !== q.correct);
+        latestRef.current.answerQuiz(ok ? q.correct : pickRandom(wrong)!);
+      },
+      2200 + Math.random() * 1800,
+    );
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, quizGame?.id, quizGame?.phase]);
 
   // Đồng hồ ván Oẳn tù tì (host)
   const rpsChosenCount = rpsGame?.chosen.length ?? 0;
@@ -2161,10 +2742,7 @@ export function GameProvider({
   useEffect(() => {
     if (!isOnline || !isHost || !botKey || turnPhase === "none") return;
     const delay = turnPhase === "roll" ? 1000 : 1500;
-    const timer = setTimeout(
-      () => latestRef.current.botAct(turnPhase),
-      delay,
-    );
+    const timer = setTimeout(() => latestRef.current.botAct(turnPhase), delay);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOnline, isHost, botKey]);
@@ -2189,6 +2767,10 @@ export function GameProvider({
     wasHostRef.current = isHost;
     if (!isOnline || !becameHost) return;
 
+    if (quizGame?.phase === "asking")
+      setQuizGame({ ...quizGame, deadline: Date.now() + QUIZ_ANSWER_MS });
+    if (skillPick)
+      setSkillPick({ ...skillPick, deadline: Date.now() + SKILL_PICK_MS });
     if (rpsGame?.phase === "choosing") {
       rpsChoicesRef.current = {};
       setRpsGame({
@@ -2293,6 +2875,27 @@ export function GameProvider({
           if (!rpsGame || rpsGame.phase !== "choosing") return;
           setMyRpsPick({ id: rpsGame.id, choice });
           sendAction("rpsChoose", { choice });
+        },
+        quizEnabled,
+        quizGame,
+        quizHintCost,
+        handleQuizAnswer: (choice: number) => {
+          if (!quizGame || quizGame.phase !== "asking") return;
+          sendAction("quizAnswer", { choice });
+        },
+        handleQuizHint: (kind: QuizHintKind) => {
+          if (!quizGame || quizGame.phase !== "asking") return;
+          sendAction("quizHint", { kind });
+        },
+        skillPick,
+        handleSkillPick: (skill: SkillId) => {
+          if (!skillPick) return;
+          sendAction("skillPick", { skill });
+        },
+        tilePick,
+        handleTilePick: (tileId: number | null) => {
+          if (!tilePick) return;
+          sendAction("tilePick", { tileId });
         },
       }}
     >

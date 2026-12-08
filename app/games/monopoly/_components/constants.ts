@@ -9,7 +9,15 @@ export type CardEffectType =
   | "MOVE_TO_TRAVEL"
   | "GO_TO_JAIL"
   | "PAY_PER_HOUSE"
-  | "PAY_PER_PROPERTY";
+  | "PAY_PER_PROPERTY"
+  /** chọn 1 công trình của đối thủ để hạ 1 cấp */
+  | "DESTROY_HOUSE"
+  /** nhận 1 bùa hộ mệnh: chặn 1 lần bị phá nhà */
+  | "PROTECT"
+  /** chọn 1 ô đất của mình để tổ chức lễ hội */
+  | "HOST_FESTIVAL"
+  /** chọn bất kỳ ô nào để bay tới ngay */
+  | "TELEPORT";
 
 export interface GameCard {
   id: string;
@@ -81,6 +89,27 @@ export const CHANCE_CARDS = makeDeck("CHANCE", [
   ["Mua sắm bị lừa", "Bạn mất {amount}.", "PAY_MONEY", 250],
   ["Sửa chữa nhà", "Bạn phải trả {amount} tiền sửa nhà.", "PAY_MONEY", 300],
   ["Phạt thanh toán trễ", "Bạn bị phạt {amount}.", "PAY_MONEY", 100],
+  // ---- Thẻ hành động (chọn ô trên bàn cờ) ----
+  [
+    "Đòn phá hoại",
+    "Chọn 1 công trình của đối thủ để hạ 1 cấp (khách sạn còn 3 nhà, 3 nhà còn 2…). Bùa hộ mệnh chặn được.",
+    "DESTROY_HOUSE",
+  ],
+  [
+    "Bùa hộ mệnh",
+    "Nhận 1 bùa hộ mệnh: lần tới bị phá nhà, bùa sẽ chặn giúp bạn.",
+    "PROTECT",
+  ],
+  [
+    "Tổ chức lễ hội",
+    "Chọn 1 ô đất của bạn để tổ chức lễ hội (tiền thuê ×2).",
+    "HOST_FESTIVAL",
+  ],
+  [
+    "Dịch chuyển tức thời",
+    "Chọn bất kỳ ô nào trên bàn cờ để bay tới ngay.",
+    "TELEPORT",
+  ],
 ]);
 
 // 6 thẻ có lợi, 24 thẻ bất lợi: 20% / 80%.
@@ -135,6 +164,27 @@ export const FATE_CARDS = makeDeck("FATE", [
   ["Giải an ủi", "Bạn nhận được {amount}.", "ADD_MONEY", 200],
   ["Nhặt được tiền", "Bạn nhặt được {amount}.", "ADD_MONEY", 50],
   ["Hoàn phí dịch vụ", "Bạn được hoàn lại {amount}.", "ADD_MONEY", 100],
+  // ---- Thẻ hành động (chọn ô trên bàn cờ) ----
+  [
+    "Đòn phá hoại",
+    "Chọn 1 công trình của đối thủ để hạ 1 cấp (khách sạn còn 3 nhà, 3 nhà còn 2…). Bùa hộ mệnh chặn được.",
+    "DESTROY_HOUSE",
+  ],
+  [
+    "Bùa hộ mệnh",
+    "Nhận 1 bùa hộ mệnh: lần tới bị phá nhà, bùa sẽ chặn giúp bạn.",
+    "PROTECT",
+  ],
+  [
+    "Tổ chức lễ hội",
+    "Chọn 1 ô đất của bạn để tổ chức lễ hội (tiền thuê ×2).",
+    "HOST_FESTIVAL",
+  ],
+  [
+    "Dịch chuyển tức thời",
+    "Chọn bất kỳ ô nào trên bàn cờ để bay tới ngay.",
+    "TELEPORT",
+  ],
 ]);
 
 /**

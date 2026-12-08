@@ -11,8 +11,8 @@ export default function TaxNotification() {
   if (!taxNotification) return null;
 
   const hasTax = taxNotification.amount !== undefined;
-  // Khớp thời gian tự đóng trong GameContext (có thuế: 3s, miễn thuế: 2s)
-  const durationMs = hasTax ? 3000 : 2000;
+  // Khớp thời gian tự đóng trong GameContext (có thuế: 3s, miễn thuế: 2s; thông báo thẻ tự ghi)
+  const durationMs = taxNotification.ms ?? (hasTax ? 3000 : 2000);
   const c = TOY_COLORS.green;
 
   return (
@@ -21,10 +21,10 @@ export default function TaxNotification() {
         color="green"
         icon={
           <span className="toy-wiggle inline-block">
-            {hasTax ? "💰" : "🎉"}
+            {taxNotification.icon ?? (hasTax ? "💰" : "🧾")}
           </span>
         }
-        title={hasTax ? "Nộp Thuế" : "Miễn Thuế"}
+        title={taxNotification.title ?? (hasTax ? "Nộp thuế" : "Ô Thuế")}
         maxWidth={360}
       >
         <p

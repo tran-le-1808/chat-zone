@@ -133,7 +133,7 @@ export default function GameChat({
 
   const panel = (
     <div
-      className={`flex flex-col overflow-hidden rounded-3xl border border-slate-900/10 bg-white text-slate-800 shadow-[0_24px_56px_-18px_rgba(8,10,30,0.55)] ${
+      className={`flex flex-col overflow-hidden rounded-3xl border border-[#8a6224]/35 bg-[#f4e8cc] text-[#2b2118] shadow-[0_24px_56px_-18px_rgba(8,10,30,0.55)] ${
         isModal
           ? // Bảng chat dạng modal: trượt từ dưới lên; điện thoại ngang: bên phải
             "toy-chat-in fixed inset-x-2 bottom-2 z-[60] h-[72dvh] [@media(max-height:500px)]:left-auto [@media(max-height:500px)]:top-2 [@media(max-height:500px)]:h-auto [@media(max-height:500px)]:w-80 [@media(min-width:768px)_and_(min-height:501px)]:inset-x-auto [@media(min-width:768px)_and_(min-height:501px)]:bottom-4 [@media(min-width:768px)_and_(min-height:501px)]:right-4 [@media(min-width:768px)_and_(min-height:501px)]:h-[min(70vh,620px)] [@media(min-width:768px)_and_(min-height:501px)]:w-96"
@@ -144,13 +144,13 @@ export default function GameChat({
       }`}
     >
       {/* HEADER */}
-      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+      <div className="flex items-center justify-between border-b border-[#d9c49a] px-4 py-3">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-sky-500 to-indigo-500 text-lg text-white">
             💬
           </div>
           <div>
-            <h2 className="text-sm font-bold text-slate-900">Chat phòng</h2>
+            <h2 className="text-sm font-bold text-[#2b2118]">Chat phòng</h2>
             <p className="text-xs font-medium text-emerald-600">
               {onlineCount} đang online
             </p>
@@ -161,7 +161,7 @@ export default function GameChat({
           <button
             onClick={toggleOpen}
             aria-label="Thu gọn khung chat"
-            className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-[#6b5a42] transition hover:bg-[#ead9b0] hover:text-[#2b2118]"
           >
             <X className="h-4 w-4" aria-hidden />
           </button>
@@ -176,7 +176,7 @@ export default function GameChat({
           className="flex-1 space-y-3 overflow-y-auto p-3"
         >
           {chat.length === 0 && (
-            <p className="pt-6 text-center text-xs text-slate-400">
+            <p className="pt-6 text-center text-xs text-[#8a7758]">
               Chưa có tin nhắn nào. Hãy chào mọi người một câu! 👋
             </p>
           )}
@@ -200,7 +200,7 @@ export default function GameChat({
                   className={`max-w-[75%] rounded-2xl px-3 py-2 ${
                     isMe
                       ? "rounded-br-md bg-linear-to-br from-sky-500 to-indigo-500 text-white"
-                      : "rounded-bl-md bg-slate-100 text-slate-800"
+                      : "rounded-bl-md bg-[#ead9b0] text-[#3b2e20]"
                   }`}
                 >
                   {!isMe && (
@@ -234,12 +234,12 @@ export default function GameChat({
       </div>
 
       {/* QUICK EMOJIS */}
-      <div className="flex gap-1 overflow-x-auto border-t border-slate-200 px-3 py-2">
+      <div className="flex gap-1 overflow-x-auto border-t border-[#d9c49a] px-3 py-2">
         {QUICK_EMOJIS.map((emoji) => (
           <button
             key={emoji}
             onClick={() => handleSend(emoji)}
-            className="shrink-0 rounded-xl bg-slate-100 px-2 py-1 text-base transition hover:bg-slate-200 active:scale-90"
+            className="shrink-0 rounded-xl bg-[#ead9b0] px-2 py-1 text-base transition hover:bg-[#dcc89c] active:scale-90"
           >
             {emoji}
           </button>
@@ -247,7 +247,7 @@ export default function GameChat({
       </div>
 
       {/* INPUT CONTROLS */}
-      <div className="border-t border-slate-200 p-3">
+      <div className="border-t border-[#d9c49a] p-3">
         <div className="flex items-center gap-2">
           <input
             value={text}
@@ -264,7 +264,7 @@ export default function GameChat({
               }
             }}
             placeholder="Nhắn gì đó..."
-            className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-sky-400 focus:bg-white md:text-sm"
+            className="min-w-0 flex-1 rounded-2xl border border-[#d9c49a] bg-[#f8efd8] px-3 py-2.5 text-base text-[#2b2118] outline-none placeholder:text-[#8a7758] focus:border-[#b8925a] focus:bg-[#fbf4e2] md:text-sm"
           />
 
           <button

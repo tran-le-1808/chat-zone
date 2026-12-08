@@ -15,6 +15,16 @@ import { drawBase } from "./art/castle";
 import { circ, INK, paint, SIDE_COLORS } from "./art/paint";
 import { drawBackground, drawGround } from "./art/scene";
 import { drawHeavy, drawSoldier } from "./art/units";
+import {
+  drawFxBehind,
+  drawFxFront,
+  drawVignette,
+  hurtLevel,
+  newCombatFx,
+  stepCombatFx,
+  trackHits,
+  type CombatFx,
+} from "./fx";
 
 export { SIDE_COLORS };
 
@@ -45,6 +55,10 @@ export interface FloatText {
   text: string;
   color: string;
   life: number;
+  /** thời gian sống ban đầu (để nảy chữ lúc hiện) */
+  max?: number;
+  /** cỡ chữ (mặc định 12) */
+  size?: number;
 }
 /** Quân vừa ngã: vẽ ngã ngửa rồi mờ dần */
 export interface Corpse {
@@ -62,6 +76,8 @@ export interface Fx {
   /** chớp sáng toàn màn (lên thời đại / trống trận) */
   flash: number;
   flashColor: string;
+  /** vệt chém, sóng xung kích, tia lửa, khói, chớp trắng khi trúng đòn */
+  combat: CombatFx;
 }
 export const newFx = (): Fx => ({
   parts: [],
@@ -70,6 +86,7 @@ export const newFx = (): Fx => ({
   shake: 0,
   flash: 0,
   flashColor: "#fff",
+  combat: newCombatFx(),
 });
 
 /** Khung nhìn: nhìn cao tối thiểu VIEW_H đơn vị, rộng tối thiểu MIN_VIEW_W đơn vị */
@@ -109,6 +126,8 @@ function walkRate(era: number, heavy: boolean) {
 }
 interface Sprite {
   img: CanvasImageSource;
+  /** bóng trắng cùng hình (chớp khi trúng đòn), tạo khi cần */
+  white?: CanvasImageSource;
   x0: number;
   y0: number;
   w: number;
@@ -183,6 +202,27 @@ function spriteFor(u: Unit, time: number, k: number): Sprite {
   return sp;
 }
 
+/** bóng trắng của ảnh đệm (giữ nguyên dáng, tô trắng) */
+function whiteOf(sp: Sprite): CanvasImageSource {
+  if (sp.white) return sp.white;
+  const src = sp.img as { width: number; height: number };
+  let canvas: HTMLCanvasElement | OffscreenCanvas;
+  if (typeof OffscreenCanvas !== "undefined")
+    canvas = new OffscreenCanvas(src.width, src.height);
+  else {
+    canvas = document.createElement("canvas");
+    canvas.width = src.width;
+    canvas.height = src.height;
+  }
+  const c = canvas.getContext("2d") as CanvasRenderingContext2D;
+  c.drawImage(sp.img, 0, 0);
+  c.globalCompositeOperation = "source-in";
+  c.fillStyle = "#fff6e8";
+  c.fillRect(0, 0, src.width, src.height);
+  sp.white = canvas as CanvasImageSource;
+  return sp.white;
+}
+
 /** độ phân giải ảnh đệm quân theo phép biến đổi hiện tại (tối đa ×2.5) */
 const spriteRes = (ctx: CanvasRenderingContext2D) =>
   Math.min(2.5, Math.round(Math.abs(ctx.getTransform().a) * 10) / 10);
@@ -192,11 +232,13 @@ function drawUnit(
   u: Unit,
   time: number,
   drum: boolean,
+  hurt: number,
 ) {
   const def = unitDef(u);
   const side = u.side;
   ctx.save();
-  ctx.translate(u.x, 0);
+  // trúng đòn: giật lùi một chút
+  ctx.translate(u.x - dirOf(side) * hurt * (def.role === "heavy" ? 1.5 : 3), 0);
   // bóng đổ
   ctx.fillStyle = "rgba(0,0,0,0.25)";
   ctx.beginPath();
@@ -214,6 +256,11 @@ function drawUnit(
   ctx.scale(dirOf(side) * UNIT_VIS, UNIT_VIS);
   const sp = spriteFor(u, time, spriteRes(ctx));
   ctx.drawImage(sp.img, sp.x0, sp.y0, sp.w, sp.h);
+  if (hurt > 0) {
+    ctx.globalAlpha = Math.min(1, hurt * 1.2) * 0.65;
+    ctx.drawImage(whiteOf(sp), sp.x0, sp.y0, sp.w, sp.h);
+    ctx.globalAlpha = 1;
+  }
   ctx.restore();
   // thanh máu
   if (u.hp < u.maxHp) {
@@ -462,6 +509,7 @@ export function stepFx(fx: Fx, dt: number) {
   fx.texts = fx.texts.filter((t) => t.life > 0);
   fx.shake = Math.max(0, fx.shake - dt * 18);
   fx.flash = Math.max(0, fx.flash - dt * 1.8);
+  stepCombatFx(fx.combat, dt);
 }
 
 // ---------------------------------------------------------------- khung hình
@@ -493,6 +541,24 @@ export function render(
   drawBase(ctx, s, 0, time);
   drawBase(ctx, s, 1, time);
 
+  // trúng đòn: chớp trắng + số sát thương nảy trên đầu quân địch
+  for (const h of trackHits(fx.combat, s)) {
+    if (h.side !== 1 || h.dmg < 1) continue;
+    const big = h.dmg >= h.maxHp * 0.25;
+    const def = unitDef(s.units.find((u) => u.id === h.id)!);
+    fx.texts.push({
+      x: h.x + (Math.random() - 0.5) * 10,
+      y: def.h * UNIT_VIS + 8,
+      text: String(Math.round(h.dmg)),
+      color: big ? "#ffb347" : "#fff3dc",
+      life: 0.75,
+      max: 0.75,
+      size: big ? 14 : 10,
+    });
+  }
+  if (fx.texts.length > 60) fx.texts.splice(0, fx.texts.length - 60);
+  drawFxBehind(ctx, fx.combat);
+
   // quân: vẽ quân nặng trước (phía sau), lính bộ sau
   const sorted = s.units
     .slice()
@@ -505,10 +571,17 @@ export function render(
   const right = cam.x + viewWidth(cam) + 80;
   for (const u of sorted)
     if (u.x > left && u.x < right)
-      drawUnit(ctx, u, s.t, s.sides[u.side].drumLeft > 0);
+      drawUnit(
+        ctx,
+        u,
+        s.t,
+        s.sides[u.side].drumLeft > 0,
+        hurtLevel(fx.combat, u.id),
+      );
   for (const c of fx.corpses)
     if (c.x > left && c.x < right) drawCorpse(ctx, c, s.t);
   for (const p of s.projs) drawProj(ctx, p);
+  drawFxFront(ctx, fx.combat);
 
   for (const p of fx.parts) {
     ctx.globalAlpha = Math.max(0, p.life / p.max);
@@ -519,9 +592,12 @@ export function render(
   }
   ctx.globalAlpha = 1;
   ctx.textAlign = "center";
-  ctx.font = "900 12px system-ui, sans-serif";
   ctx.lineJoin = "round";
   for (const t of fx.texts) {
+    const age = t.max === undefined ? 1 : t.max - t.life;
+    // nảy chữ: phóng to lúc mới hiện rồi thu về
+    const pop = age < 0.12 ? 1 + (1 - age / 0.12) * 0.7 : 1;
+    ctx.font = `900 ${Math.round((t.size ?? 12) * pop)}px system-ui, sans-serif`;
     ctx.globalAlpha = Math.min(1, t.life * 2);
     ctx.strokeStyle = INK;
     ctx.lineWidth = 3;
@@ -537,6 +613,10 @@ export function render(
     ctx.fillStyle = fx.flashColor;
     ctx.fillRect(0, 0, cam.w, cam.h);
     ctx.globalAlpha = 1;
+  }
+  if (fx.combat.vignette > 0) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawVignette(ctx, fx.combat, cam.w, cam.h);
   }
 }
 

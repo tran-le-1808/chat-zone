@@ -4,6 +4,7 @@ import React from "react";
 import { useGame } from "../_context/GameContext";
 import { useOptionalRoom } from "../_context/RoomContext";
 import PlayerAvatar from "./PlayerAvatar";
+import { SKILLS } from "../_lib/skills";
 import MoneyDisplay from "./MoneyDisplay";
 import MoneyPopups from "./MoneyPopups";
 import { VoiceBadge } from "./VoiceControls";
@@ -94,7 +95,11 @@ export default function PlayerCards({
       {/* Popup +$/−$ khi tiền thay đổi */}
       <MoneyPopups
         anchors={
-          onBoard ? (isCompact ? BOARD_ANCHORS_COMPACT : BOARD_ANCHORS) : undefined
+          onBoard
+            ? isCompact
+              ? BOARD_ANCHORS_COMPACT
+              : BOARD_ANCHORS
+            : undefined
         }
       />
       {/* Thẻ người chơi ở 4 góc: nền trắng, chữ tối (đọc rõ trên bàn cờ sáng).
@@ -133,7 +138,7 @@ export default function PlayerCards({
             <Lock className="h-3 w-3" aria-hidden /> Trong tù
           </span>
         ) : isOffline ? (
-          <span className="inline-flex items-center gap-0.5 font-semibold text-slate-400">
+          <span className="inline-flex items-center gap-0.5 font-semibold text-[#8a7758]">
             <WifiOff className="h-3 w-3" aria-hidden /> Mất kết nối
           </span>
         ) : null;
@@ -160,7 +165,7 @@ export default function PlayerCards({
               />
               {roomCtx && !p.isBankrupt && (
                 <span
-                  className={`absolute -left-0.5 -top-0.5 rounded-full ring-2 ring-white ${
+                  className={`absolute -left-0.5 -top-0.5 rounded-full ring-2 ring-[#f4e8cc] ${
                     isCompact ? "h-2.5 w-2.5" : "h-3 w-3"
                   } ${isOffline ? "bg-slate-400" : "bg-emerald-500"}`}
                   title={isOffline ? "Mất kết nối" : "Online"}
@@ -169,7 +174,7 @@ export default function PlayerCards({
             </div>
             <div className="min-w-0 leading-tight">
               <div
-                className={`flex items-center gap-1 font-semibold text-slate-500 ${
+                className={`flex items-center gap-1 font-semibold text-[#6b5a42] ${
                   isRight ? "flex-row-reverse" : ""
                 } ${isCompact ? "max-w-24 text-[11px]" : "max-w-40 text-xs"}`}
               >
@@ -178,7 +183,9 @@ export default function PlayerCards({
                   className="h-2 w-2 shrink-0 rounded-full"
                   style={{ background: p.color }}
                 />
-                <span className={`truncate ${p.isBankrupt ? "line-through" : ""}`}>
+                <span
+                  className={`truncate ${p.isBankrupt ? "line-through" : ""}`}
+                >
                   {isMe ? "Bạn" : p.name}
                 </span>
                 {isHost && (
@@ -190,14 +197,41 @@ export default function PlayerCards({
                 <VoiceBadge userId={p.userId} size="xs" />
               </div>
               <div
-                className={`font-extrabold tabular-nums text-slate-900 ${
+                className={`font-extrabold tabular-nums text-[#2b2118] ${
                   isCompact ? "text-[15px]" : "text-lg"
                 } ${p.money < 0 ? "text-rose-600" : ""}`}
               >
                 <MoneyDisplay money={p.money} plain />
               </div>
+              {/* Kỹ năng đã chọn (lượt 0 / 10 / 20) + bùa hộ mệnh */}
+              {(!!p.skills?.length || (p.shield ?? 0) > 0) && (
+                <div
+                  className={`mt-0.5 flex gap-0.5 ${isRight ? "justify-end" : ""} ${isCompact ? "text-[11px]" : "text-sm"}`}
+                  aria-label={`Kỹ năng: ${(p.skills ?? []).map((id) => SKILLS[id].name).join(", ")}${(p.shield ?? 0) > 0 ? ` · Bùa hộ mệnh ×${p.shield}` : ""}`}
+                >
+                  {(p.shield ?? 0) > 0 && (
+                    <span
+                      title={`Bùa hộ mệnh ×${p.shield}: chặn ${p.shield} lần bị phá nhà`}
+                      className="leading-none"
+                    >
+                      🔰{(p.shield ?? 0) > 1 ? `×${p.shield}` : ""}
+                    </span>
+                  )}
+                  {(p.skills ?? []).map((id) => (
+                    <span
+                      key={id}
+                      title={`${SKILLS[id].name}: ${SKILLS[id].desc}`}
+                      className="leading-none"
+                    >
+                      {SKILLS[id].icon}
+                    </span>
+                  ))}
+                </div>
+              )}
               {status && (
-                <div className={`mt-0.5 whitespace-nowrap ${isCompact ? "text-[9px]" : "text-[11px]"}`}>
+                <div
+                  className={`mt-0.5 whitespace-nowrap ${isCompact ? "text-[9px]" : "text-[11px]"}`}
+                >
                   {status}
                 </div>
               )}

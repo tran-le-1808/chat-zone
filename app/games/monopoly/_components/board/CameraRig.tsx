@@ -202,7 +202,9 @@ export default function CameraRig({ mode, focus }: Props) {
       performance.now() - s.userT > BOARD_CAMERA.followPauseMs &&
       (fit.allowUp > 0 || s.zoomT > 1.05);
     if (following && s.focus) {
-      const rel = _rel.set(s.focus[0], 0, s.focus[1]).sub(fit.target.clone().setY(0));
+      const rel = _rel
+        .set(s.focus[0], 0, s.focus[1])
+        .sub(fit.target.clone().setY(0));
       const lim = BOARD_CAMERA.panLimit * (1 - 1 / s.zoomT);
       s.panT.x = THREE.MathUtils.clamp(rel.dot(axes.right), -lim, lim);
       s.panT.y = THREE.MathUtils.clamp(

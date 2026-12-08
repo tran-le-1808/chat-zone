@@ -39,8 +39,8 @@ export default function PawnPreview({
     <div className={`pointer-events-none ${className}`}>
       <Canvas
         dpr={[1, 1.5]}
-        camera={{ position: [0, 0.75, 2.6], fov: 30 }}
-        onCreated={({ camera }) => camera.lookAt(0, 0.6, 0)}
+        camera={{ position: [0, 0.85, 3.2], fov: 30 }}
+        onCreated={({ camera }) => camera.lookAt(0, 0.68, 0)}
         gl={{ alpha: true, antialias: true }}
       >
         <ambientLight intensity={1.4} />

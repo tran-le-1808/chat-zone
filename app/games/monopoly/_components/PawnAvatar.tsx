@@ -9,10 +9,10 @@ interface PawnAvatarProps {
 
 /** Biểu tượng 2D nhỏ của nhân vật (dùng ở nơi không cần mô hình 3D) */
 export const PAWN_ICON: Record<PawnType, string> = {
-  dragon: "🐲",
-  bunny: "🐰",
-  cat: "🐱",
-  lion: "🦁",
+  dragon: "🦾",
+  bunny: "🥷",
+  cat: "⚡",
+  lion: "🛡️",
 };
 
 const PAWN_BG: Record<PawnType, string> = {

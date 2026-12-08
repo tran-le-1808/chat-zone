@@ -97,7 +97,7 @@ const textProps = {
   rotation: [-Math.PI / 2, 0, 0] as [number, number, number],
   // Viền trắng mảnh giúp chữ nổi trên mọi nền (kể cả khi ô đang có hiệu ứng)
   outlineWidth: "6%",
-  outlineColor: "#ffffff",
+  outlineColor: "#f6ead0",
   // Luôn vẽ chữ đè lên các lớp hiệu ứng phẳng trên mặt ô
   renderOrder: 10,
   depthOffset: -2,
@@ -155,7 +155,9 @@ export default function Tile3D({
   // Độ dài đọc được: dọc cạnh ô (sau khi xoay nhãn)
   const readW = (side === 1 || side === 3 ? d : w) - 0.1;
   const nameSize = Math.min(NAME_FONT, longestWordFit(label, readW));
-  const priceSize = priceText ? Math.min(PRICE_FONT, readW / (priceText.length * 0.62)) : 0;
+  const priceSize = priceText
+    ? Math.min(PRICE_FONT, readW / (priceText.length * 0.62))
+    : 0;
   // Ô có giá: tên ở trên, giá ở dưới. Ô đặc biệt: tên nằm DƯỚI biểu tượng.
   const nameV = priceText ? -0.5 : 1.0;
   const priceV = 0.72;
@@ -180,7 +182,7 @@ export default function Tile3D({
         position={[0, TILE_TOP - LIP_H / 2, 0]}
         receiveShadow
       >
-        <meshStandardMaterial color={baseColor} roughness={0.45} />
+        <meshStandardMaterial color={baseColor} roughness={0.85} />
       </RoundedBox>
 
       {/* Dải màu nhóm (phía trong bàn cờ), nổi nhẹ & bo tròn */}
@@ -241,12 +243,12 @@ export default function Tile3D({
                 position={[0, 0, priceV]}
                 fontSize={priceSize}
                 outlineWidth="12%"
-                outlineColor="#ffffff"
+                outlineColor="#f6ead0"
                 color={
                   isMonopoly
-                    ? "#c2410c"
+                    ? "#a83a2e"
                     : owned
-                      ? "#0f766e"
+                      ? "#2f5428"
                       : BOARD_COLORS.tileSubText
                 }
               >

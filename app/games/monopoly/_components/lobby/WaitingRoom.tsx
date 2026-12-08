@@ -43,7 +43,7 @@ import PlayerAvatar from "../PlayerAvatar";
 import VoiceControls, { VoiceBadge } from "../VoiceControls";
 import { useMediaQuery } from "../ui/useScreen";
 import {
-  TOY_COLORS,
+  LOBBY_COLORS,
   ToyButton,
   ToyKeyframes,
   ToyOverlay,
@@ -59,9 +59,9 @@ const LEVEL_COLOR: Record<BotLevel, ToyColor> = {
   normal: "blue",
   hard: "red",
 };
-const CREAM = "#ffffff";
-const INK = "#2b2f48";
-const MUTED = "#7a7f95";
+const CREAM = "#f4e8cc";
+const INK = "#2b2118";
+const MUTED = "#6b5a42";
 
 async function copy(text: string, label: string) {
   try {
@@ -84,7 +84,7 @@ function Candy({
   onClick?: () => void;
   title?: string;
 }) {
-  const c = TOY_COLORS[color];
+  const c = LOBBY_COLORS[color];
   const cls =
     "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] sm:text-xs";
   const style = {
@@ -123,7 +123,7 @@ function RoundButton({
   children: React.ReactNode;
   badge?: number;
 }) {
-  const c = TOY_COLORS[color];
+  const c = LOBBY_COLORS[color];
   return (
     <button
       type="button"
@@ -194,7 +194,7 @@ function ToyOptions<T extends string | number>({
   onChange: (v: T) => void;
   color?: ToyColor;
 }) {
-  const c = TOY_COLORS[color];
+  const c = LOBBY_COLORS[color];
   return (
     <fieldset disabled={disabled} className="mt-4 text-left">
       <legend className="mb-2 text-sm" style={{ color: c.dark }}>
@@ -219,7 +219,7 @@ function ToyOptions<T extends string | number>({
                       textShadow: "0 1px 0 rgba(0,0,0,.2)",
                     }
                   : {
-                      background: "#fff",
+                      background: "#fbf4e2",
                       color: INK,
                       boxShadow: "0 6px 16px -8px rgba(15,23,42,0.22)",
                       border: "1px solid #e6e8ef",
@@ -394,7 +394,7 @@ export default function WaitingRoom() {
               className={`relative min-h-0 w-full max-w-36 flex-1 ${player.connected ? "" : "opacity-50 grayscale"}`}
             />
             <div
-              className="relative flex w-full min-w-0 shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-white px-2 py-1"
+              className="relative flex w-full min-w-0 shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-[#fbf4e2] px-2 py-1 ring-1 ring-[#b8925a]/40"
               style={{ boxShadow: "0 6px 16px -8px rgba(15,23,42,0.22)" }}
             >
               {isBot ? (
@@ -447,8 +447,8 @@ export default function WaitingRoom() {
                 }
                 className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full text-white transition active:translate-y-px"
                 style={{
-                  background: TOY_COLORS.red.main,
-                  boxShadow: `0 6px 16px -8px ${TOY_COLORS.red.dark}`,
+                  background: LOBBY_COLORS.red.main,
+                  boxShadow: `0 6px 16px -8px ${LOBBY_COLORS.red.dark}`,
                 }}
               >
                 {isBot ? (
@@ -470,7 +470,7 @@ export default function WaitingRoom() {
       className={`${toyFont.className} relative flex h-dvh flex-col overflow-hidden text-white`}
       style={{
         background:
-          "radial-gradient(ellipse at 50% -10%, #3a5bd9 0%, #1d2a6b 38%, #0c0d24 100%)",
+          "radial-gradient(ellipse at 50% -10%, rgba(255,190,110,0.35) 0%, transparent 55%), repeating-linear-gradient(90deg, rgba(0,0,0,0.08) 0 2px, transparent 2px 38px), linear-gradient(180deg, #5a3a1e 0%, #34200f 55%, #170c05 100%)",
       }}
     >
       <ToyKeyframes />
@@ -479,7 +479,7 @@ export default function WaitingRoom() {
         aria-hidden
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <div className="absolute -left-24 top-1/3 h-72 w-72 rounded-full bg-[#ff8a3d]/20 blur-[90px]" />
+        <div className="absolute -left-24 top-1/3 h-72 w-72 rounded-full bg-[#ff9a3d]/15 blur-[90px]" />
         <div className="absolute -right-24 bottom-0 h-80 w-80 rounded-full bg-[#ffc23d]/15 blur-[100px]" />
         {["🎲", "🏠", "💰", "🎲", "🏨", "💎"].map((e, i) => (
           <span
@@ -503,7 +503,7 @@ export default function WaitingRoom() {
           style={{
             background: CREAM,
             border: "1px solid rgba(15,23,42,0.08)",
-            boxShadow: `0 6px 16px -8px ${TOY_COLORS.orange.dark}, 0 14px 30px rgba(0,0,0,.3)`,
+            boxShadow: `0 6px 16px -8px ${LOBBY_COLORS.orange.dark}, 0 14px 30px rgba(0,0,0,.3)`,
             color: INK,
           }}
         >
@@ -517,8 +517,8 @@ export default function WaitingRoom() {
           <span
             className="toy-wiggle flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-2xl max-[359px]:hidden sm:h-11 sm:w-11"
             style={{
-              background: `radial-gradient(circle at 35% 30%, #fff, ${TOY_COLORS.gold.soft} 45%, ${TOY_COLORS.gold.main})`,
-              boxShadow: `0 6px 16px -8px ${TOY_COLORS.gold.dark}`,
+              background: `radial-gradient(circle at 35% 30%, #fff, ${LOBBY_COLORS.gold.soft} 45%, ${LOBBY_COLORS.gold.main})`,
+              boxShadow: `0 6px 16px -8px ${LOBBY_COLORS.gold.dark}`,
             }}
           >
             🎲
@@ -526,7 +526,7 @@ export default function WaitingRoom() {
           <div className="min-w-0 flex-1 leading-tight">
             <p
               className="truncate text-xs sm:text-sm"
-              style={{ color: TOY_COLORS.orange.dark }}
+              style={{ color: LOBBY_COLORS.orange.dark }}
             >
               Cờ Tỷ Phú <span className="max-sm:hidden">· Phòng chờ</span>
             </p>
@@ -623,6 +623,7 @@ export default function WaitingRoom() {
                 {room.settings.isPrivate ? "🔒 Riêng tư" : "🌏 Công khai"}
               </Candy>
               <Candy color="pink">⏱️ {TURN_SECONDS}s/lượt</Candy>
+              {room.settings.quiz && <Candy color="purple">📜 Câu đố</Candy>}
             </span>
             <span className="flex shrink-0 items-center gap-1 text-xs text-[#ffd166]">
               <Settings2 className="h-3.5 w-3.5" />
@@ -725,11 +726,26 @@ export default function WaitingRoom() {
                 void updateSettings({ isPrivate: v === "private" })
               }
             />
+            <ToyOptions
+              label="📜 Câu đố"
+              color="purple"
+              disabled={!isHost}
+              value={room.settings.quiz ? "on" : "off"}
+              options={[
+                { value: "off", label: "Tắt", hint: "Lắc là đi" },
+                {
+                  value: "on",
+                  label: "Bật",
+                  hint: "Trả lời đúng mới được đi",
+                },
+              ]}
+              onChange={(v) => void updateSettings({ quiz: v === "on" })}
+            />
             <p
               className="mt-4 rounded-2xl px-3 py-2.5 text-left text-xs leading-relaxed"
               style={{
-                background: TOY_COLORS.orange.soft,
-                color: TOY_COLORS.orange.text,
+                background: LOBBY_COLORS.orange.soft,
+                color: LOBBY_COLORS.orange.text,
               }}
             >
               ⏱️ Mỗi lượt tối đa {TURN_SECONDS} giây, hết giờ hệ thống tự đi

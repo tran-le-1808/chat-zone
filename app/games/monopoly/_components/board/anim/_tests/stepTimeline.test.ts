@@ -34,12 +34,16 @@ test("bước đầu chậm hơn ~15%, bước cuối chậm hơn ~25% so với 
 
 test("có hạt giống: cùng playerId + moveId cho cùng kết quả, khác seed thì khác", () => {
   assert.deepEqual(buildStepDurations(9, 3, 11), buildStepDurations(9, 3, 11));
-  assert.notDeepEqual(buildStepDurations(9, 3, 11), buildStepDurations(9, 3, 12));
+  assert.notDeepEqual(
+    buildStepDurations(9, 3, 11),
+    buildStepDurations(9, 3, 12),
+  );
   assert.equal(stepHeightFactor(2, 7, 1, 4), stepHeightFactor(2, 7, 1, 4));
 });
 
 test("tốc độ: chậm > vừa > nhanh", () => {
-  const f = (s: "slow" | "normal" | "fast") => sum(buildStepDurations(5, 0, 0, s));
+  const f = (s: "slow" | "normal" | "fast") =>
+    sum(buildStepDurations(5, 0, 0, s));
   assert.ok(f("slow") > f("normal") && f("normal") > f("fast"));
 });
 
@@ -68,7 +72,11 @@ test("độc lập tốc độ khung hình: 30/60/120 FPS cho cùng tư thế �
     const c = at(120, Math.round(T * 120));
     assert.ok(Math.abs(a.t - c.t) < 1e-9 && Math.abs(b.t - c.t) < 1e-9);
     for (const k of ["u", "lift", "sy", "pitch"] as const) {
-      assert.ok(Math.abs(a.pose[k] - c.pose[k]) < 0.01 && Math.abs(b.pose[k] - c.pose[k]) < 0.01, `T=${T} ${k}`);
+      assert.ok(
+        Math.abs(a.pose[k] - c.pose[k]) < 0.01 &&
+          Math.abs(b.pose[k] - c.pose[k]) < 0.01,
+        `T=${T} ${k}`,
+      );
     }
   }
 });
@@ -97,13 +105,28 @@ test("khe đứng: 4 quân không chồng nhau (cách nhau >= 0.35 chiều rộn
     const s = SLOTS[n];
     for (let i = 0; i < n; i++)
       for (let j = i + 1; j < n; j++)
-        assert.ok(Math.hypot(s[i][0] - s[j][0], s[i][1] - s[j][1]) >= 0.35 - 1e-9);
+        assert.ok(
+          Math.hypot(s[i][0] - s[j][0], s[i][1] - s[j][1]) >= 0.35 - 1e-9,
+        );
+  }
+});
+
+test("khe đứng: không quân nào đứng ngay sau lưng quân khác (lệch ngang >= 0.2 ô)", () => {
+  for (const n of [2, 3, 4]) {
+    const s = SLOTS[n];
+    for (let i = 0; i < n; i++)
+      for (let j = i + 1; j < n; j++)
+        assert.ok(
+          Math.abs(s[i][0] - s[j][0]) >= 0.2 - 1e-9,
+          `n=${n} ${i}-${j}`,
+        );
   }
 });
 
 test("âm bước đi: đi lên theo thang ngũ cung, trong dải nghe dễ chịu, mỗi người chơi một giọng", () => {
   const notes = Array.from({ length: 5 }, (_, i) => stepNoteHz(i));
-  for (let i = 1; i < notes.length; i++) assert.ok(notes[i] > notes[i - 1], "phải đi lên");
+  for (let i = 1; i < notes.length; i++)
+    assert.ok(notes[i] > notes[i - 1], "phải đi lên");
   for (let step = 0; step < 24; step++)
     for (let pid = 0; pid < 4; pid++) {
       const hz = stepNoteHz(step, pid);

@@ -71,12 +71,14 @@ export default function RemoteDiceOverlay() {
         <div
           className="toy-pop absolute left-1/2 top-0 flex max-w-[90vw] -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full px-4 py-1.5 text-base text-white sm:text-lg"
           style={{
+            // Dải đồng thau (đã có kết quả) / nâu mực (đang lắc), viền giấy da
             background: done
-              ? "linear-gradient(180deg,#ffc23d,#d99500)"
-              : "linear-gradient(180deg,#3fa9f5,#1f7fc4)",
-            boxShadow: `0 6px 16px -8px ${done ? "#a87200" : "#16609a"}, 0 10px 20px rgba(0,0,0,0.3)`,
-            textShadow: "0 2px 0 rgba(0,0,0,0.2)",
-            border: "4px solid #ffffff",
+              ? "linear-gradient(180deg,#d8b25a,#8a6216)"
+              : "linear-gradient(180deg,#6b4a2b,#3a2412)",
+            color: "#fff6e2",
+            boxShadow: "0 10px 20px -6px rgba(10,6,2,0.6)",
+            textShadow: "0 1px 0 rgba(0,0,0,0.35)",
+            border: "3px solid #f4e8cc",
           }}
         >
           <span className="max-w-[9rem] truncate">{show.name}</span>

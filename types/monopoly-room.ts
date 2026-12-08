@@ -10,6 +10,8 @@ export type RoomStatus = "lobby" | "playing" | "finished";
 export interface RoomSettings {
   isPrivate: boolean;
   startingMoney: number;
+  /** Câu đố: phải trả lời đúng câu hỏi về ô đang đứng mới được đi (máy chủ cũ có thể chưa gửi) */
+  quiz?: boolean;
 }
 
 export interface RoomPlayer {
@@ -67,7 +69,11 @@ export type GameActionType =
   | "sellTile"
   | "autoSell"
   | "rpsChoose"
-  | "xocGuess";
+  | "xocGuess"
+  | "quizAnswer"
+  | "quizHint"
+  | "skillPick"
+  | "tilePick";
 
 export interface GameActionMessage {
   userId: string;

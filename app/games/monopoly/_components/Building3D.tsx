@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useRef, useMemo } from "react";
+import React from "react";
 import { RoundedBox } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
-import * as THREE from "three";
+import { Bunting, BuntingPole } from "./board/FestivalDecor";
+import MergeStatic from "./board/MergeStatic";
 
 export type HouseType = "1_floor" | "2_floors" | "3_floors" | "villa";
 
@@ -23,127 +23,6 @@ const COLORS = {
   base: "#d97736",
   defaultRoof: "#d93829", // Màu mặc định nếu chưa truyền màu người chơi
 };
-
-// Thuật toán pseudo-random thuần khiết dựa trên seed để lệch pha vẫy cờ
-function pseudoRandom(seed: number) {
-  const x = Math.sin(seed) * 10000;
-  return x - Math.floor(x);
-}
-
-function FestiveFlag3D({
-  position,
-  id = 0,
-}: {
-  position: [number, number, number];
-  id?: number;
-}) {
-  const flagPivotRef = useRef<THREE.Group>(null);
-
-  // Phase cố định ngẫu nhiên cho từng lá cờ
-  const phase = useMemo(() => pseudoRandom(id) * Math.PI * 2, [id]);
-
-  // Tạo Geometry Ngôi Sao Vàng Ngũ Giác 3D chuẩn xác
-  const starGeometry = useMemo(() => {
-    const shape = new THREE.Shape();
-    const points = 5;
-    const outerRadius = 0.22; // Bán kính cánh sao
-    const innerRadius = 0.088; // Bán kính góc lõm
-
-    for (let i = 0; i < points * 2; i++) {
-      const radius = i % 2 === 0 ? outerRadius : innerRadius;
-      // Góc bắt đầu từ đỉnh trên cùng (Math.PI / 2)
-      const angle = (i * Math.PI) / points - Math.PI / 2;
-      const x = Math.cos(angle) * radius;
-      const y = -Math.sin(angle) * radius;
-
-      if (i === 0) shape.moveTo(x, y);
-      else shape.lineTo(x, y);
-    }
-    shape.closePath();
-
-    // Khối 3D ngôi sao mỏng
-    return new THREE.ExtrudeGeometry(shape, {
-      depth: 0.008,
-      bevelEnabled: true,
-      bevelThickness: 0.003,
-      bevelSize: 0.003,
-      bevelSegments: 2,
-    });
-  }, []);
-
-  useFrame(({ clock }) => {
-    if (flagPivotRef.current) {
-      const t = clock.elapsedTime;
-      // Hiệu ứng sóng gió kết hợp tần số nhanh & chậm
-      const windWave =
-        Math.sin(t * 8 + phase) * 0.15 + Math.sin(t * 14 + phase) * 0.08;
-
-      flagPivotRef.current.rotation.y = 0.1 + windWave;
-    }
-  });
-
-  return (
-    <group position={position}>
-      {/* Cột cờ Inox */}
-      <mesh position={[0, 0.8, 0]}>
-        <cylinderGeometry args={[0.04, 0.04, 1.6, 12]} />
-        <meshStandardMaterial color="#f1f5f9" metalness={0.9} roughness={0.1} />
-      </mesh>
-
-      {/* Quả cầu đỉnh cột cờ */}
-      <mesh position={[0, 1.62, 0]}>
-        <sphereGeometry args={[0.08, 16, 16]} />
-        <meshStandardMaterial
-          color="#facc15"
-          emissive="#eab308"
-          emissiveIntensity={0.4}
-          metalness={0.9}
-          roughness={0.1}
-        />
-      </mesh>
-
-      {/* PIVOT GROUP: Bản lề xoay đúng trục cột cờ [0, 1.15, 0] */}
-      <group ref={flagPivotRef} position={[0, 1.15, 0]}>
-        {/* Lá cờ đỏ kích thước 1.2 x 0.8 (Tâm nằm ở X = 0.6) */}
-        <mesh position={[0.6, 0, 0]}>
-          <boxGeometry args={[1.2, 0.8, 0.012]} />
-          <meshStandardMaterial
-            color="#dc2626"
-            emissive="#ef4444"
-            emissiveIntensity={0.3}
-            roughness={0.3}
-          />
-        </mesh>
-
-        {/* Ngôi sao vàng Mặt Trước (Tâm lá cờ X = 0.6, Z = 0.008) */}
-        <mesh geometry={starGeometry} position={[0.6, 0, 0.008]}>
-          <meshStandardMaterial
-            color="#facc15"
-            emissive="#eab308"
-            emissiveIntensity={0.5}
-            metalness={0.6}
-            roughness={0.2}
-          />
-        </mesh>
-
-        {/* Ngôi sao vàng Mặt Sau (Tâm lá cờ X = 0.6, Z = -0.008) */}
-        <mesh
-          geometry={starGeometry}
-          position={[0.6, 0, -0.008]}
-          rotation={[0, Math.PI, 0]}
-        >
-          <meshStandardMaterial
-            color="#facc15"
-            emissive="#eab308"
-            emissiveIntensity={0.5}
-            metalness={0.6}
-            roughness={0.2}
-          />
-        </mesh>
-      </group>
-    </group>
-  );
-}
 
 /** Màu tường pastel xen kẽ cho từng căn nhà */
 const WALLS = ["#fff1d6", "#ffe0e9", "#e3f4ff", "#e9ffe0"];
@@ -173,13 +52,11 @@ function ToyHouse({
   position,
   roofColor,
   wall,
-  flagId,
   isFestival,
 }: {
   position: [number, number, number];
   roofColor: string;
   wall: string;
-  flagId: number;
   isFestival: boolean;
 }) {
   return (
@@ -238,7 +115,16 @@ function ToyHouse({
       </mesh>
       <RoundWindow position={[0.2, 0.45, 0.43]} />
 
-      {isFestival && <FestiveFlag3D position={[0, 1.2, 0]} id={flagId} />}
+      {/* Lễ hội: dây cờ đuôi nheo chăng ngang mặt tiền (tĩnh) */}
+      {isFestival && (
+        <Bunting
+          from={[-0.47, 0.86, 0.47]}
+          to={[0.47, 0.86, 0.47]}
+          count={5}
+          sag={0.1}
+          flag={0.19}
+        />
+      )}
     </group>
   );
 }
@@ -330,10 +216,25 @@ function ToyHotel({
         </mesh>
       ))}
 
+      {/* Lễ hội: 2 cột cờ trên mái căng dây cờ + dây cờ ngang mặt tiền (tĩnh) */}
       {isFestival && (
         <>
-          <FestiveFlag3D position={[-0.8, H + 0.05, 0]} id={10} />
-          <FestiveFlag3D position={[0.8, H + 0.05, 0]} id={11} />
+          <BuntingPole position={[-0.85, H, 0.45]} />
+          <BuntingPole position={[0.85, H, 0.45]} />
+          <Bunting
+            from={[-0.85, H + 0.55, 0.45]}
+            to={[0.85, H + 0.55, 0.45]}
+            count={9}
+            sag={0.18}
+            flag={0.17}
+          />
+          <Bunting
+            from={[-1.0, 1.32, 0.69]}
+            to={[1.0, 1.32, 0.69]}
+            count={10}
+            sag={0.12}
+            flag={0.15}
+          />
         </>
       )}
     </group>
@@ -352,20 +253,22 @@ export default function Building3D({
 
   return (
     <group position={position} scale={[scale, scale, scale]}>
-      {type === "villa" ? (
-        <ToyHotel roofColor={roofColor} isFestival={isFestival} />
-      ) : (
-        Array.from({ length: count }, (_, i) => (
-          <ToyHouse
-            key={i}
-            position={[(i - (count - 1) / 2) * spacing, 0, 0]}
-            roofColor={roofColor}
-            wall={WALLS[i % WALLS.length]}
-            flagId={i + 1}
-            isFestival={isFestival}
-          />
-        ))
-      )}
+      {/* nhà đứng yên hoàn toàn -> gộp khối cho ít lệnh vẽ */}
+      <MergeStatic version={`${type}|${roofColor}|${isFestival}`}>
+        {type === "villa" ? (
+          <ToyHotel roofColor={roofColor} isFestival={isFestival} />
+        ) : (
+          Array.from({ length: count }, (_, i) => (
+            <ToyHouse
+              key={i}
+              position={[(i - (count - 1) / 2) * spacing, 0, 0]}
+              roofColor={roofColor}
+              wall={WALLS[i % WALLS.length]}
+              isFestival={isFestival}
+            />
+          ))
+        )}
+      </MergeStatic>
     </group>
   );
 }

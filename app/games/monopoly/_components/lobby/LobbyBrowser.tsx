@@ -26,16 +26,16 @@ import {
 } from "@/types/monopoly-room";
 import PlayerAvatar from "../PlayerAvatar";
 import {
-  TOY_COLORS,
+  LOBBY_COLORS,
   ToyButton,
   ToyKeyframes,
   toyFont,
   type ToyColor,
 } from "../ui/ToyUI";
 
-const CREAM = "#ffffff";
-const INK = "#2b2f48";
-const MUTED = "#7a7f95";
+const CREAM = "#f4e8cc";
+const INK = "#2b2118";
+const MUTED = "#6b5a42";
 
 /** Thẻ kem viền dày màu nhấn, có huy hiệu biểu tượng ở góc (giống modal trong game) */
 function ToyCard({
@@ -53,7 +53,7 @@ function ToyCard({
   className?: string;
   children: React.ReactNode;
 }) {
-  const c = TOY_COLORS[color];
+  const c = LOBBY_COLORS[color];
   return (
     <section
       className={`relative rounded-[28px] p-4 sm:p-5 ${className}`}
@@ -95,7 +95,7 @@ function Candy({
   color: ToyColor;
   children: React.ReactNode;
 }) {
-  const c = TOY_COLORS[color];
+  const c = LOBBY_COLORS[color];
   return (
     <span
       className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs"
@@ -218,6 +218,10 @@ export default function LobbyBrowser() {
   return (
     <div
       className={`${toyFont.className} relative min-h-full overflow-hidden px-3 py-5 text-white sm:px-6 md:p-10`}
+      style={{
+        background:
+          "radial-gradient(ellipse at 50% -10%, rgba(255,190,110,0.35) 0%, transparent 55%), repeating-linear-gradient(90deg, rgba(0,0,0,0.08) 0 2px, transparent 2px 38px), linear-gradient(180deg, #5a3a1e 0%, #34200f 55%, #170c05 100%)",
+      }}
     >
       <ToyKeyframes />
       {/* Nền: quầng sáng & biểu tượng mờ */}
@@ -225,8 +229,8 @@ export default function LobbyBrowser() {
         aria-hidden
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <div className="absolute -left-24 top-10 h-72 w-72 rounded-full bg-[#3a5bd9]/30 blur-[100px]" />
-        <div className="absolute -right-24 top-1/3 h-80 w-80 rounded-full bg-[#ff8a3d]/15 blur-[110px]" />
+        <div className="absolute -left-24 top-10 h-72 w-72 rounded-full bg-[#c9952e]/20 blur-[100px]" />
+        <div className="absolute -right-24 top-1/3 h-80 w-80 rounded-full bg-[#ff8a3d]/10 blur-[110px]" />
         {["🎲", "🏠", "💰", "🏨", "💎", "🎲"].map((e, i) => (
           <span
             key={i}
@@ -256,8 +260,8 @@ export default function LobbyBrowser() {
               <span
                 className="toy-wiggle flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-3xl"
                 style={{
-                  background: `radial-gradient(circle at 35% 30%, #fff, ${TOY_COLORS.gold.soft} 45%, ${TOY_COLORS.gold.main})`,
-                  boxShadow: `0 6px 16px -8px ${TOY_COLORS.gold.dark}`,
+                  background: `radial-gradient(circle at 35% 30%, #fff, ${LOBBY_COLORS.gold.soft} 45%, ${LOBBY_COLORS.gold.main})`,
+                  boxShadow: `0 6px 16px -8px ${LOBBY_COLORS.gold.dark}`,
                 }}
               >
                 🎲
@@ -265,7 +269,7 @@ export default function LobbyBrowser() {
               <span
                 style={{
                   color: "#ffd166",
-                  textShadow: `0 3px 0 ${TOY_COLORS.orange.dark}, 0 6px 14px rgba(0,0,0,.35)`,
+                  textShadow: `0 3px 0 ${LOBBY_COLORS.orange.dark}, 0 6px 14px rgba(0,0,0,.35)`,
                 }}
               >
                 Cờ Tỷ Phú Online
@@ -298,10 +302,10 @@ export default function LobbyBrowser() {
           <div
             className="toy-pop flex flex-col gap-3 rounded-[22px] px-4 py-3 md:flex-row md:items-center md:justify-between"
             style={{
-              background: TOY_COLORS.gold.soft,
-              border: `2px solid ${TOY_COLORS.gold.main}`,
-              boxShadow: `0 6px 16px -8px ${TOY_COLORS.gold.dark}`,
-              color: TOY_COLORS.gold.text,
+              background: LOBBY_COLORS.gold.soft,
+              border: `2px solid ${LOBBY_COLORS.gold.main}`,
+              boxShadow: `0 6px 16px -8px ${LOBBY_COLORS.gold.dark}`,
+              color: LOBBY_COLORS.gold.text,
             }}
           >
             <div className="text-sm">
@@ -398,10 +402,10 @@ export default function LobbyBrowser() {
                 }
                 placeholder="VD: K7M2QX"
                 aria-label="Mã phòng"
-                className="mb-4 w-full rounded-2xl bg-white px-4 py-3 text-center font-mono text-xl font-black tracking-[0.35em] outline-none transition placeholder:font-sans placeholder:text-base placeholder:font-normal placeholder:tracking-normal sm:text-2xl"
+                className="mb-4 w-full rounded-2xl bg-[#fbf4e2] px-4 py-3 text-center font-mono ring-1 ring-[#b8925a]/50 text-xl font-black tracking-[0.35em] outline-none transition placeholder:font-sans placeholder:text-base placeholder:font-normal placeholder:tracking-normal sm:text-2xl"
                 style={{
-                  color: TOY_COLORS.blue.text,
-                  border: `2px solid ${code ? TOY_COLORS.blue.main : "#e6e8ef"}`,
+                  color: LOBBY_COLORS.blue.text,
+                  border: `2px solid ${code ? LOBBY_COLORS.blue.main : "#e6e8ef"}`,
                   boxShadow: "inset 0 3px 0 #f3e8d3",
                 }}
               />
@@ -455,7 +459,7 @@ export default function LobbyBrowser() {
                 return (
                   <div
                     key={r.code}
-                    className="flex items-center justify-between gap-3 rounded-2xl bg-white p-3.5"
+                    className="flex items-center justify-between gap-3 rounded-2xl bg-[#fbf4e2] p-3.5 ring-1 ring-[#b8925a]/40"
                     style={{
                       border: "1px solid #e6e8ef",
                       boxShadow: "0 6px 16px -8px rgba(15,23,42,0.22)",

@@ -11,12 +11,13 @@ export const BOARD_COLORS = {
   seaDeep: "#1a8fa3",
   sand: "#f6dfa4",
   islandGrass: "#7fd36b",
-  slab: "#8a5632",
-  slabSide: "#5e3a1f",
-  trim: "#ffc93c",
-  tileBase: "#fff6e2",
-  tileText: "#1f2a44",
-  tileSubText: "#5b6785",
+  /** Đế bàn cờ gỗ óc chó, viền đồng thau, mặt ô giấy da, chữ mực nâu */
+  slab: "#4a2c16",
+  slabSide: "#2e1a0c",
+  trim: "#c9a24a",
+  tileBase: "#f1e3c2",
+  tileText: "#2b2118",
+  tileSubText: "#6b5a42",
   road: "#7a8396",
   roadLine: "#fef3c7",
   cityGround: "#8ad66f",
@@ -28,16 +29,17 @@ export const SPECIAL_TILES: Record<
   string,
   { base: string; label: string; accent: string }
 > = {
-  GO: { base: "#ffe58a", label: "BẮT ĐẦU", accent: "#e8a20c" },
-  JAIL: { base: "#ffd0cc", label: "NHÀ TÙ", accent: "#d64545" },
-  FESTIVAL: { base: "#ffd6ec", label: "LỄ HỘI", accent: "#e0438f" },
-  TRAVEL: { base: "#c6ebff", label: "DU LỊCH", accent: "#1c8fd1" },
-  CHANCE: { base: "#ffe1c2", label: "CƠ HỘI", accent: "#ea7a1c" },
-  FATE: { base: "#e4dcff", label: "KHÍ VẬN", accent: "#7357e0" },
-  TAX: { base: "#dff5c4", label: "THUẾ", accent: "#4f9a2c" },
-  STATION: { base: "#e3e9f2", label: "BẾN XE", accent: "#4a5a78" },
-  MINIGAME: { base: "#ffe0f0", label: "OẲN TÙ TÌ", accent: "#ff5c9a" },
-  XOCDIA: { base: "#ffe3dc", label: "CHẴN LẺ", accent: "#dc2626" },
+  // Tông trầm cổ điển: nền giấy da pha nhẹ màu nhấn
+  GO: { base: "#f0d98e", label: "BẮT ĐẦU", accent: "#b07d12" },
+  JAIL: { base: "#ecc9bd", label: "NHÀ TÙ", accent: "#a83a2e" },
+  FESTIVAL: { base: "#ecd0d6", label: "LỄ HỘI", accent: "#a8456b" },
+  TRAVEL: { base: "#cddde0", label: "DU LỊCH", accent: "#2f6690" },
+  CHANCE: { base: "#f0d6b4", label: "CƠ HỘI", accent: "#c0622a" },
+  FATE: { base: "#ddd3e6", label: "KHÍ VẬN", accent: "#6d4f9a" },
+  TAX: { base: "#dde3c0", label: "THUẾ", accent: "#4f7f45" },
+  STATION: { base: "#dcd8cc", label: "BẾN XE", accent: "#4f5566" },
+  MINIGAME: { base: "#efd2d8", label: "OẲN TÙ TÌ", accent: "#b0496d" },
+  XOCDIA: { base: "#efd0c6", label: "CHẴN LẺ", accent: "#a83a2e" },
 };
 
 /** Chiều rộng dải màu nhóm đất (phía trong bàn cờ) */
