@@ -60,7 +60,7 @@ interface RoomContextType {
 const RoomContext = createContext<RoomContextType | null>(null);
 
 /** Các game dùng chung hệ thống phòng (mỗi game có tiền tố sự kiện socket riêng) */
-export type RoomGame = "monopoly" | "billiard" | "pool" | "caro" | "xiangqi" | "chess" | "tienlen" | "sacmau" | "masoi" | "vedoan" | "phaotet" | "loto" | "poker" | "cangua";
+export type RoomGame = "monopoly" | "billiard" | "pool" | "caro" | "xiangqi" | "chess" | "tienlen" | "sacmau" | "masoi" | "vedoan" | "phaotet" | "loto" | "poker" | "cangua" | "noichu" | "dautri" | "kelac";
 const GAME_PREFIX: Record<RoomGame, string> = {
   monopoly: "mono",
   billiard: "bida",
@@ -76,6 +76,9 @@ const GAME_PREFIX: Record<RoomGame, string> = {
   loto: "lt",
   poker: "pk",
   cangua: "cg",
+  noichu: "nb",
+  dautri: "dt",
+  kelac: "kl",
 };
 const GAME_PATH: Record<RoomGame, string> = {
   monopoly: "/games/monopoly",
@@ -92,6 +95,9 @@ const GAME_PATH: Record<RoomGame, string> = {
   loto: "/games/loto",
   poker: "/games/poker",
   cangua: "/games/cangua",
+  noichu: "/games/noichu",
+  dautri: "/games/dautri",
+  kelac: "/games/kelac",
 };
 
 export function RoomProvider({

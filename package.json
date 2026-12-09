@@ -30,6 +30,7 @@
     "test:vedoan": "node --import ./app/games/pool/_tests/register.mjs --test app/games/vedoan/_tests/*.test.ts",
     "test:phaotet": "node --import ./app/games/pool/_tests/register.mjs --test app/games/phaotet/_tests/*.test.ts",
     "phaotet:sync-shared": "mkdir -p ../login-system/src/phaotet/shared && cp app/games/phaotet/_lib/game.ts app/games/phaotet/_lib/bot.ts ../login-system/src/phaotet/shared/ && cd ../login-system && npx prettier --write src/phaotet/shared/*.ts",
+    "test:dotkich": "node --import ./app/games/pool/_tests/register.mjs --test app/games/dotkich/_tests/*.test.ts",
     "test:giuthanh": "node --import ./app/games/pool/_tests/register.mjs --test app/games/giuthanh/_tests/*.test.ts",
     "test:loto": "node --import ./app/games/pool/_tests/register.mjs --test app/games/loto/_tests/*.test.ts",
     "loto:voice": "node --import ./app/games/pool/_tests/register.mjs scripts/loto-voice/export-lines.mjs > ${TMPDIR:-/tmp}/loto-lines.json && ${VIENEU_PYTHON:-python3} -I scripts/loto-voice/generate.py --lines ${TMPDIR:-/tmp}/loto-lines.json",

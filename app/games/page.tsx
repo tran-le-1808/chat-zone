@@ -4,10 +4,13 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  Bomb,
+  Brain,
   Brush,
   Castle,
   CircleDot,
   Club,
+  Crosshair,
   Crown,
   Dices,
   Flame,
@@ -20,6 +23,7 @@ import {
   Swords,
   Target,
   Ticket,
+  VenetianMask,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -54,6 +58,21 @@ const INK = "#2b2f48";
 const MUTED = "#7a7f95";
 
 const GAMES_LIST: GameItem[] = [
+  {
+    id: "dotkich",
+    title: "Đột Kích Sấm Sét",
+    description:
+      "Bắn súng chạy ngang: chạy, nhảy, bắn 8 hướng, ném lựu đạn, lái xe tăng nhỏ, giải cứu dân làng và hạ 3 trùm khổng lồ.",
+    category: "Hành động & Co-op",
+    players: "1 người",
+    icon: Crosshair,
+    bannerBg: "from-[#5a1d12] via-[#a3261e] to-[#e8772e]",
+    isAvailable: true,
+    slug: "/games/dotkich",
+    accent: "red",
+    emoji: "🪖",
+    emoji2: "💥",
+  },
   {
     id: "giuthanh",
     title: "Giữ Thành Ngàn Năm",
@@ -293,6 +312,51 @@ const GAMES_LIST: GameItem[] = [
     accent: "orange",
     emoji: "🎨",
     emoji2: "✏️",
+  },
+  {
+    id: "noichu",
+    title: "Nối Chữ Bom",
+    description:
+      "Quả bom chuyền tay! Gõ từ hai tiếng nối tiếp tiếng cuối của từ trước — “bánh mì” → “mì gói” — trước khi bom nổ. Mất hết tim là bị loại. 2–10 người online.",
+    category: "Vui nhộn",
+    players: "2–10 người",
+    icon: Bomb,
+    bannerBg: "from-[#5a2312] to-[#ff7a45]",
+    isAvailable: true,
+    slug: "/games/noichu",
+    accent: "orange",
+    emoji: "💣",
+    emoji2: "🔤",
+  },
+  {
+    id: "dautri",
+    title: "Đấu Trí Siêu Tốc",
+    description:
+      "Cả phòng cùng trả lời câu hỏi 4 đáp án, đúng càng nhanh càng nhiều điểm. Có thưởng chuỗi, quyền Loại 2 và Nhân đôi. Hơn 130 câu hỏi, 2–12 người online.",
+    category: "Đố vui",
+    players: "2–12 người",
+    icon: Brain,
+    bannerBg: "from-[#173a6b] to-[#4cc9f0]",
+    isAvailable: true,
+    slug: "/games/dautri",
+    accent: "purple",
+    emoji: "🧠",
+    emoji2: "⚡",
+  },
+  {
+    id: "kelac",
+    title: "Ai Là Kẻ Lạc?",
+    description:
+      "Cả làng chung một từ, riêng kẻ lạc nhận từ na ná mà không biết mình lạc. Lần lượt gợi ý rồi bỏ phiếu tìm ra người nói chuyện “hơi lạ”. 3–10 người online.",
+    category: "Suy luận",
+    players: "3–10 người",
+    icon: VenetianMask,
+    bannerBg: "from-[#123f36] to-[#34d399]",
+    isAvailable: true,
+    slug: "/games/kelac",
+    accent: "green",
+    emoji: "🕵️",
+    emoji2: "🗳️",
   },
 ];
 
