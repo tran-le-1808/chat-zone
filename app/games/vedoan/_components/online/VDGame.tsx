@@ -144,7 +144,9 @@ export default function VDGame() {
     return list.sort((a, b) => a.at - b.at).slice(-120);
   }, [chat, local, offset]);
   const chatEnd = useRef<HTMLDivElement>(null);
-  useEffect(() => chatEnd.current?.scrollIntoView({ block: "nearest" }), [messages.length]);
+  useEffect(() => {
+    chatEnd.current?.scrollIntoView({ block: "nearest" });
+  }, [messages.length]);
   const lastCorrect = useRef(0);
   useEffect(() => {
     const n = messages.filter((m) => m.kind === "correct").length;

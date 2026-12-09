@@ -78,7 +78,9 @@ export default function KLBoard({ cfg }: { cfg: PartyGameConfig }) {
     if (v.phase === "result" && p.phase !== "result") partySound.play("reveal");
     if (v.phase === "over" && p.phase !== "over") partySound.play("win");
   }, [v, myUserId]);
-  useEffect(() => feedEnd.current?.scrollIntoView({ block: "nearest" }), [v?.clues.length]);
+  useEffect(() => {
+    feedEnd.current?.scrollIntoView({ block: "nearest" });
+  }, [v?.clues.length]);
 
   if (!v || !room)
     return (

@@ -68,7 +68,9 @@ export function PartyChat({ hint }: { hint?: string }) {
     for (const p of room?.players ?? []) m.set(p.userId, (p as unknown as { seat: number }).seat);
     return m;
   }, [room]);
-  useEffect(() => end.current?.scrollIntoView({ block: "nearest" }), [messages.length]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "nearest" });
+  }, [messages.length]);
   return (
     <>
       <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-3 text-sm" aria-live="polite">
