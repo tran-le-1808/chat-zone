@@ -25,7 +25,7 @@ function SettingsFields({ value, onChange, disabled }: SettingsFieldsProps) {
       <Field label="Ngòi bom" hint="độ dài ngẫu nhiên, không ai biết trước">
         <Choice options={NC_FUSES} value={(value.fuse as (typeof NC_FUSES)[number]) ?? "normal"} onChange={(v) => onChange({ fuse: v })} disabled={disabled} theme={theme} render={(v) => FUSE_LABEL[v]} />
       </Field>
-      <Field label="Luật từ" hint={value.dict === "open" ? "nhận mọi từ có dáng tiếng Việt" : "chỉ nhận từ trong từ điển trò chơi"}>
+      <Field label="Luật từ" hint={value.dict === "open" ? "nhận mọi từ có dáng tiếng Việt" : "khoảng 48 nghìn từ hai tiếng"}>
         <Choice options={NC_DICTS} value={(value.dict as (typeof NC_DICTS)[number]) ?? "strict"} onChange={(v) => onChange({ dict: v })} disabled={disabled} theme={theme} render={(v) => DICT_LABEL[v]} />
       </Field>
     </div>
@@ -51,7 +51,7 @@ export const NOICHU: PartyGameConfig = {
     { icon: "🔗", text: <>Từ mới phải có <b>đúng 2 tiếng</b> và bắt đầu bằng <b>tiếng cuối</b> của từ trước, giữ nguyên dấu: “cá <b>heo</b>” → “<b>heo</b> con”.</> },
     { icon: "⏱️", text: <>Mỗi lượt có giới hạn giây, còn ngòi bom thì dài ngắn ngẫu nhiên — đừng để bom nổ trên tay!</> },
     { icon: "❤️", text: <>Bom nổ trên tay ai, người đó mất 1 tim. Hết tim bị loại; người cuối cùng còn trụ lại thắng.</> },
-    { icon: "📖", text: <>Luật <b>Từ điển</b> chỉ nhận từ có trong bộ từ của trò chơi (khi bộ từ hết đường nối thì nhận mọi từ hợp lệ). Luật <b>Thoáng</b> nhận mọi từ có dáng tiếng Việt — cả phòng tự “bắt bẻ” qua chat.</> },
+    { icon: "📖", text: <>Luật <b>Từ điển</b> kiểm tra theo khoảng 48 nghìn từ hai tiếng (bộ từ của trò chơi + <a href="https://github.com/undertheseanlp/dictionary" target="_blank" rel="noreferrer" className="underline">Từ điển mở tiếng Việt</a> của underthesea); hết đường nối thì nhận mọi từ hợp lệ. Luật <b>Thoáng</b> nhận mọi từ có dáng tiếng Việt — cả phòng tự “bắt bẻ” qua chat.</> },
     { icon: "🚫", text: <>Mỗi từ chỉ được dùng một lần trong cả ván.</> },
   ],
 };
