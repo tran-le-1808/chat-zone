@@ -110,6 +110,7 @@ export default function PartyLobby({ cfg }: { cfg: PartyGameConfig }) {
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <div className="space-y-5">
+            {cfg.Extra && <cfg.Extra />}
             {/* ghép nhanh */}
             <section className={`${glass} p-4 sm:p-5`}>
               <button type="button" disabled={queue !== null} onClick={() => void quick()} className="group flex w-full items-center gap-4 rounded-2xl p-3 text-left transition hover:bg-white/5 disabled:opacity-70">

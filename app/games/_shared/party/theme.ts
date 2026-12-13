@@ -20,6 +20,7 @@ export interface PartyTheme {
 export const THEMES = {
   noichu: { accent: "#ff7a45", accent2: "#ffc53d", onAccent: "#1a0f08", bg: "radial-gradient(120% 80% at 50% -10%, #5a2312 0%, #2a1020 45%, #0d0b1d 100%)" },
   dautri: { accent: "#4cc9f0", accent2: "#a78bfa", onAccent: "#06121f", bg: "radial-gradient(120% 80% at 50% -10%, #173a6b 0%, #1a1745 45%, #0a0b1e 100%)" },
+  duaxe: { accent: "#ff5a36", accent2: "#ffbe0b", onAccent: "#1a0d05", bg: "radial-gradient(120% 80% at 50% -10%, #4a1f6b 0%, #1d1f4a 45%, #0b0c1e 100%)" },
   kelac: { accent: "#34d399", accent2: "#c084fc", onAccent: "#04160f", bg: "radial-gradient(120% 80% at 50% -10%, #123f36 0%, #1d1538 50%, #0a0a18 100%)" },
 } satisfies Record<string, PartyTheme>;
 

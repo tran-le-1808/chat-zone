@@ -7,6 +7,7 @@ import {
   Bomb,
   Brain,
   Brush,
+  CarFront,
   Castle,
   CircleDot,
   Club,
@@ -58,6 +59,21 @@ const INK = "#2b2f48";
 const MUTED = "#7a7f95";
 
 const GAMES_LIST: GameItem[] = [
+  {
+    id: "duaxe",
+    title: "Đua Xe Đồ Chơi 3D",
+    description:
+      "Xe đồ chơi tí hon đua trên mặt bàn học, quanh sô-pha và giữa nồi niêu trong bếp. Drift tích tăng tốc, hộp quà turbo, vũng dầu, bóng nước. Đua với máy hoặc online 1–4 người.",
+    category: "Hành động & Co-op",
+    players: "1–4 người",
+    icon: CarFront,
+    bannerBg: "from-[#4a1f6b] to-[#ff5a36]",
+    isAvailable: true,
+    slug: "/games/duaxe",
+    accent: "red",
+    emoji: "🏎️",
+    emoji2: "🏁",
+  },
   {
     id: "dotkich",
     title: "Đột Kích Sấm Sét",

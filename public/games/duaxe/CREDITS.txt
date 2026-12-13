@@ -1,0 +1,14 @@
+Đua Xe Đồ Chơi 3D — nguồn đồ hoạ (đều là CC0 / phạm vi công cộng, không bắt buộc ghi công nhưng vẫn ghi để cảm ơn)
+
+models/vehicle-truck-*.glb, models/Textures/colormap.png, tex/smoke.png
+  Kenney — Starter Kit Racing (https://github.com/KenneyNL/Starter-Kit-Racing)
+  3D models & sprites: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) — www.kenney.nl
+
+tex/road_*.webp      "Asphalt Track" — Dimitrios Savva, Poly Haven (https://polyhaven.com/a/asphalt_track)
+tex/ban_*.webp       "Wood Table Worn" — Poly Haven (https://polyhaven.com/a/wood_table_worn)
+tex/khach_*.webp     "Dirty Carpet" — Poly Haven (https://polyhaven.com/a/dirty_carpet)
+tex/bep_*.webp       "Floor Tiles 06" — Poly Haven (https://polyhaven.com/a/floor_tiles_06)
+hdri/art_studio_1k.hdr  "Art Studio" — Poly Haven (https://polyhaven.com/a/art_studio)
+  Poly Haven assets: CC0 (https://polyhaven.com/license)
+
+Thay đổi: ảnh kết cấu thu nhỏ (1024 px màu, 512 px pháp tuyến) và chuyển sang WebP.
