@@ -28,4 +28,6 @@ export interface PartyGameConfig {
   rules: { icon: ReactNode; text: ReactNode }[];
   /** chữ trên nút bắt đầu */
   startLabel: string;
+  /** khối thêm ở đầu sảnh (vd. chơi với máy) */
+  Extra?: ComponentType;
 }
