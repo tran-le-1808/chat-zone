@@ -32,6 +32,7 @@ import { socket } from "@/lib/socket";
 import Image from "next/image";
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Attachment, Message, MessageType } from "@/types/chat";
+import { useCall } from "@/components/call/CallProvider";
 import ImagePreviewModal from "./ImagePreviewModal";
 import MessageMenu, { type MessageMenuState } from "./MessageMenu";
 import ChatSearchPanel from "./ChatSearchPanel";
@@ -57,6 +58,8 @@ import {
   Paperclip,
   SendHorizontal,
   Video,
+  Phone,
+  PhoneMissed,
   X,
 } from "lucide-react";
 import { mediaUrl } from "@/lib/mediaUrl";
@@ -123,6 +126,7 @@ export default function ChatArea({
   const [editing, setEditing] = useState<Message | null>(null);
   const [menu, setMenu] = useState<MessageMenuState | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const call = useCall();
   const [flashId, setFlashId] = useState<string | null>(null);
   const pendingJumpRef = useRef<string | null>(null);
   const longPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -156,11 +160,20 @@ export default function ChatArea({
     socket.emit("joinConversation", selectedConversation._id);
   }, [isAI, selectedConversation?._id]);
 
+  // hội thoại đang mở (đọc trong sự kiện socket mà không phải đăng ký lại)
+  const openConvRef = useRef<string | null>(null);
+  useEffect(() => {
+    openConvRef.current = selectedConversation?._id ?? null;
+  });
+
   useEffect(() => {
     if (isAI) return;
 
     const handleNewMessage = (message: Message) => {
-      if (message.senderId === user?._id) return;
+      // socket đã vào phòng của nhiều hội thoại: chỉ nhận tin của hội thoại đang mở
+      if (message.conversationId !== openConvRef.current) return;
+      // tin của chính mình đã hiện sẵn khi gửi — trừ nhật ký cuộc gọi do máy chủ tạo
+      if (message.senderId === user?._id && message.type !== MessageType.CALL) return;
       dispatch(addMessage(message));
     };
 
@@ -758,6 +771,31 @@ export default function ChatArea({
           )}
         </div>
 
+        {!isAI && hasConversation && selectedConversation && call && (
+          <div className="ml-auto flex shrink-0 items-center">
+            <button
+              type="button"
+              onClick={() => void call.start(selectedConversation._id, "audio", chatTitle || "Cuộc gọi", selectedConversation.isGroup ? selectedConversation.groupAvatar : chatPartner?.avatar)}
+              disabled={call.busy}
+              aria-label={selectedConversation.isGroup ? "Gọi thoại nhóm" : "Gọi thoại"}
+              title={selectedConversation.isGroup ? "Gọi thoại nhóm" : "Gọi thoại"}
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg disabled:opacity-40"
+            >
+              <Phone className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void call.start(selectedConversation._id, "video", chatTitle || "Cuộc gọi", selectedConversation.isGroup ? selectedConversation.groupAvatar : chatPartner?.avatar)}
+              disabled={call.busy}
+              aria-label={selectedConversation.isGroup ? "Gọi video nhóm" : "Gọi video"}
+              title={selectedConversation.isGroup ? "Gọi video nhóm" : "Gọi video"}
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg disabled:opacity-40"
+            >
+              <Video className="h-5 w-5" />
+            </button>
+          </div>
+        )}
+
         {!isAI && hasConversation && (
           <button
             type="button"
@@ -850,6 +888,43 @@ export default function ChatArea({
             const showSender =
               !isMe && !isAI && selectedConversation?.isGroup && firstOfGroup;
             const senderName = senderNames.get(message.senderId);
+
+            // nhật ký cuộc gọi: dải nhỏ giữa khung chat + nút gọi lại
+            if (message.type === MessageType.CALL)
+              return (
+                <div key={message._id}>
+                  {newDay && (
+                    <div className="my-5 flex items-center gap-3 text-xs font-medium text-fg-subtle">
+                      <span className="h-px flex-1 bg-line" />
+                      <span className="rounded-full border border-line/70 bg-surface px-3 py-1 shadow-soft">{dayLabelVi(message.createdAt)}</span>
+                      <span className="h-px flex-1 bg-line" />
+                    </div>
+                  )}
+                  <div data-mid={message._id} className="my-2 flex justify-center">
+                    <div className="flex items-center gap-2.5 rounded-2xl border border-line/70 bg-surface px-3 py-2 text-sm shadow-soft">
+                      <span className={`flex h-8 w-8 items-center justify-center rounded-full ${message.text.includes("nhỡ") || message.text.includes("từ chối") ? "bg-danger/10 text-danger" : "bg-success/10 text-success"}`} aria-hidden>
+                        {message.text.includes("nhỡ") || message.text.includes("từ chối") ? <PhoneMissed className="h-4 w-4" /> : message.text.includes("video") ? <Video className="h-4 w-4" /> : <Phone className="h-4 w-4" />}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block font-medium text-fg">{message.text.replace(/^\S+\s/, "")}</span>
+                        <span className="block text-xs text-fg-subtle">
+                          {isMe ? "Bạn gọi" : `${senderName ?? "Thành viên"} gọi`} · {new Date(message.createdAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}
+                        </span>
+                      </span>
+                      {call && selectedConversation && (
+                        <button
+                          type="button"
+                          disabled={call.busy}
+                          onClick={() => void call.start(selectedConversation._id, message.text.includes("video") ? "video" : "audio", chatTitle || "Cuộc gọi", selectedConversation.isGroup ? selectedConversation.groupAvatar : chatPartner?.avatar)}
+                          className="ml-1 rounded-xl bg-primary-soft px-2.5 py-1.5 text-xs font-semibold text-accent transition hover:brightness-95 disabled:opacity-40"
+                        >
+                          Gọi lại
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
 
             return (
               <div key={(message as Message).clientId ?? message._id}>

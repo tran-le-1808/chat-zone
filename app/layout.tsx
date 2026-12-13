@@ -7,6 +7,7 @@ import { ConfirmHost } from "@/components/ui/ConfirmDialog";
 import MainLayout from "@/components/layout/MainLayout";
 import AuthInitializer from "@/components/providers/AuthInitializer";
 import SocketProvider from "@/components/providers/SocketProvider";
+import CallProvider from "@/components/call/CallProvider";
 import { beVietnam } from "@/lib/fonts";
 
 const geistSans = Geist({
@@ -48,7 +49,7 @@ export default function RootLayout({
         <ReduxProvider>
           <SocketProvider>
             <AuthInitializer />
-            {children}
+            <CallProvider>{children}</CallProvider>
           </SocketProvider>
         </ReduxProvider>
         <Toaster position="top-right" richColors closeButton theme="system" />

@@ -130,4 +130,7 @@ export enum MessageType {
   VIDEO = "VIDEO",
 
   MIXED = "MIXED",
+
+  /** nhật ký cuộc gọi (máy chủ tạo) */
+  CALL = "CALL",
 }
