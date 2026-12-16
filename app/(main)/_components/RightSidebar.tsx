@@ -5,6 +5,7 @@ import type { AIMessage } from "@/redux/features/aiSlice";
 import type { Attachment, Message } from "@/types/chat";
 import UserAvatar from "@/components/ui/UserAvatar";
 import { Bot, Download, FileText, Users, X } from "lucide-react";
+import { AI_BOTS, type AIBot } from "@/lib/aiBots";
 import { mediaUrl } from "@/lib/mediaUrl";
 import SharedImages from "./SharedImages";
 
@@ -22,11 +23,13 @@ const formatSize = (bytes?: number) => {
 export default function RightSidebar({
   messages,
   isAI,
+  aiBot = "gemini",
   open,
   onClose,
 }: {
   messages: Message[] | AIMessage[];
   isAI: boolean;
+  aiBot?: AIBot;
   /** Ngăn trượt đang mở (màn hình < xl) */
   open: boolean;
   onClose: () => void;
@@ -45,8 +48,9 @@ export default function RightSidebar({
   const partner = selectedConversation?.isGroup
     ? null
     : selectedConversation?.participants?.find((p) => p._id !== user?._id);
+  const bot = AI_BOTS[aiBot];
   const title = isAI
-    ? "Gemini AI"
+    ? bot.name
     : selectedConversation?.isGroup
       ? selectedConversation.groupName
       : partner?.name;
@@ -56,7 +60,7 @@ export default function RightSidebar({
       {/* Hồ sơ */}
       <div className="flex flex-col items-center px-4 pb-5 pt-4 text-center">
         {isAI ? (
-          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-ai-solid text-white">
+          <div className={`flex h-20 w-20 items-center justify-center rounded-full text-white ${bot.avatar}`}>
             <Bot className="h-10 w-10" aria-hidden />
           </div>
         ) : (
@@ -166,8 +170,7 @@ export default function RightSidebar({
 
       {isAI && (
         <p className="mt-6 rounded-2xl bg-surface-2 p-4 text-sm leading-relaxed text-fg-muted">
-          Gemini AI có thể trả lời câu hỏi, giải thích kiến thức, gợi ý ý tưởng
-          và trò chuyện bằng tiếng Việt.
+          {bot.about}
         </p>
       )}
     </div>

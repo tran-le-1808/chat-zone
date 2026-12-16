@@ -1,5 +1,6 @@
 "use client";
 
+import { AI_BOTS, type AIBot } from "@/lib/aiBots";
 import {
   addMessage,
   addPendingMessage,
@@ -80,6 +81,8 @@ interface ChatAreaProps {
   nextCursor: string | null;
   loadingMoreMessages: boolean;
   isAI: boolean;
+  /** bot AI đang trò chuyện (khi isAI) */
+  aiBot?: AIBot;
   /** Điện thoại: quay lại danh sách hội thoại */
   onBack?: () => void;
   /** Mở bảng thông tin hội thoại (màn hình nhỏ hơn xl) */
@@ -92,10 +95,12 @@ export default function ChatArea({
   nextCursor,
   loadingMoreMessages,
   isAI,
+  aiBot = "gemini",
   onBack,
   onOpenInfo,
 }: ChatAreaProps) {
   const dispatch = useAppDispatch();
+  const bot = AI_BOTS[aiBot];
 
   // Redux Normal Chat State
   const { selectedConversation, selectedUser, hasNewerMessages } =
@@ -237,6 +242,7 @@ export default function ChatArea({
       message: string;
     }) => {
       dispatch(aiMessageError(data));
+      toast.error(data.message || "Trợ lý AI gặp lỗi, thử lại sau nhé");
     };
 
     socket.on("aiMessageStart", handleStart);
@@ -730,7 +736,7 @@ export default function ChatArea({
           {!idle && (
           <>
           {isAI ? (
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#0d9488] to-[#0e7490] text-white shadow-[0_6px_14px_-6px_rgb(13_148_136/0.6)]">
+            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white ${bot.avatar}`}>
               <Bot className="h-5 w-5" aria-hidden />
             </div>
           ) : (
@@ -749,7 +755,7 @@ export default function ChatArea({
           <div className="min-w-0">
             <h2 className="truncate font-semibold leading-tight">
               {isAI
-                ? selectedAiConversation?.title || "Gemini AI"
+                ? bot.name
                 : chatTitle || "Cuộc trò chuyện"}
             </h2>
             <p
@@ -855,7 +861,7 @@ export default function ChatArea({
             </span>
             <p className="text-lg font-semibold text-fg">
               {isAI
-                ? "Gemini AI sẵn sàng trò chuyện"
+                ? `${bot.name} sẵn sàng trò chuyện`
                 : hasConversation
                   ? "Chưa có tin nhắn nào"
                   : "Chọn một cuộc trò chuyện"}
@@ -947,7 +953,7 @@ export default function ChatArea({
                     <div className="w-8 shrink-0">
                       {lastOfGroup &&
                         (isAI ? (
-                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-ai-solid text-white">
+                          <div className={`flex h-8 w-8 items-center justify-center rounded-full text-white ${bot.avatar}`}>
                             <Bot className="h-4 w-4" />
                           </div>
                         ) : (
@@ -1248,7 +1254,7 @@ export default function ChatArea({
           {/* AI ĐANG TRẢ LỜI */}
           {isAI && streamingConversationId === activeConversationId && (
             <div className="mt-3 flex items-end gap-2">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ai-solid text-white">
+              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white ${bot.avatar}`}>
                 <Bot className="h-4 w-4" />
               </div>
               <div className="max-w-[80%] rounded-[20px] rounded-bl-md bg-ai-soft px-3.5 py-2 text-[15px] text-fg ring-1 ring-ai/15 sm:max-w-[70%]">
@@ -1260,7 +1266,7 @@ export default function ChatArea({
                 ) : (
                   <span
                     role="status"
-                    aria-label="Gemini đang trả lời"
+                    aria-label={`${bot.name} đang trả lời`}
                     className="flex gap-1 py-1.5"
                   >
                     {[0, 150, 300].map((d) => (
@@ -1462,9 +1468,9 @@ export default function ChatArea({
                 handleSend();
               }
             }}
-            aria-label={isAI ? "Câu hỏi cho Gemini AI" : "Nội dung tin nhắn"}
+            aria-label={isAI ? `Câu hỏi cho ${bot.name}` : "Nội dung tin nhắn"}
             placeholder={
-              isAI ? "Hỏi Gemini AI bất cứ điều gì…" : "Nhập tin nhắn…"
+              isAI ? `Hỏi ${bot.name} bất cứ điều gì…` : "Nhập tin nhắn…"
             }
             className="min-w-0 flex-1 bg-transparent px-2 py-2 text-[15px] text-fg outline-none placeholder:text-fg-subtle disabled:opacity-50"
           />

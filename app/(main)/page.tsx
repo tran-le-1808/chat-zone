@@ -29,6 +29,7 @@ import useDebounce from "@/hooks/useDebounce";
 import { socket } from "@/lib/socket"; // Import instance socket từ lib của bạn
 import { Conversation, Message } from "@/types/chat";
 import { goToConversation } from "@/lib/chatNav";
+import { AI_BOTS, aiBotOfRoute } from "@/lib/aiBots";
 
 /** Số hội thoại mỗi lần nạp (đủ để lấp đầy cột danh sách trên màn hình lớn) */
 const CONVERSATIONS_PER_PAGE = 15;
@@ -38,7 +39,8 @@ function HomeContent() {
   const searchParams = useSearchParams();
 
   const conversationId = searchParams.get("conversationId");
-  const isAiMode = conversationId === "ai-chat";
+  const aiBot = aiBotOfRoute(conversationId);
+  const isAiMode = aiBot !== null;
 
   // Chat Slice State
   const {
@@ -132,33 +134,34 @@ function HomeContent() {
   }, [user?._id, dispatch]);
 
   // 2. LOAD AI CONVERSATIONS OR CREATE FIRST ONE
+  // (mỗi bot một hội thoại riêng: đổi bot thì bỏ hội thoại / tin nhắn của bot cũ)
   useEffect(() => {
-    if (!isAiMode) return;
+    if (!aiBot) return;
+    let cancelled = false;
+    dispatch(setSelectedAIConversation(null));
 
     const initializeAiChat = async () => {
-      const resultAction = await dispatch(getAIConversations());
+      const resultAction = await dispatch(getAIConversations(aiBot));
+      if (cancelled || !getAIConversations.fulfilled.match(resultAction)) return;
+      const conversationsList = resultAction.payload.conversations ?? [];
 
-      if (getAIConversations.fulfilled.match(resultAction)) {
-        const conversationsList = resultAction.payload.conversations ?? [];
-
-        if (conversationsList.length === 0) {
-          const createAction = await dispatch(
-            createAIConversation({ title: "AI Assistant" }),
-          );
-
-          if (createAIConversation.fulfilled.match(createAction)) {
-            const newConv = createAction.payload;
-            dispatch(setSelectedAIConversation(newConv));
-            goToConversation(newConv._id, { replace: true });
-          }
-        } else {
-          dispatch(setSelectedAIConversation(conversationsList[0]));
+      if (conversationsList.length === 0) {
+        const createAction = await dispatch(
+          createAIConversation({ title: AI_BOTS[aiBot].name, provider: aiBot }),
+        );
+        if (!cancelled && createAIConversation.fulfilled.match(createAction)) {
+          dispatch(setSelectedAIConversation(createAction.payload));
         }
+      } else {
+        dispatch(setSelectedAIConversation(conversationsList[0]));
       }
     };
 
-    initializeAiChat();
-  }, [isAiMode, dispatch]);
+    void initializeAiChat();
+    return () => {
+      cancelled = true;
+    };
+  }, [aiBot, dispatch]);
 
   // 3. FETCH AI MESSAGES
   useEffect(() => {
@@ -257,7 +260,7 @@ function HomeContent() {
           <Sidebar
             conversations={conversations}
             selectedConversationId={
-              isAiMode ? "ai-chat" : selectedConversation?._id
+              aiBot ? AI_BOTS[aiBot].route : selectedConversation?._id
             }
             hasMore={hasMore}
             loadingMore={loadingConversations && conversations.length > 0}
@@ -275,9 +278,9 @@ function HomeContent() {
             onCreateGroup={() => {
               setOpenCreateGroup(true);
             }}
-            onSelectAiChat={() => {
+            onSelectAiChat={(bot) => {
               setInfoOpen(false);
-              goToConversation("ai-chat");
+              goToConversation(AI_BOTS[bot].route);
             }}
           />
         </div>
@@ -293,6 +296,7 @@ function HomeContent() {
               isAiMode ? aiLoadingMoreMessages : loadingMoreMessages
             }
             isAI={isAiMode}
+            aiBot={aiBot ?? undefined}
             onBack={() => {
               setInfoOpen(false);
               goToConversation(null);
@@ -304,6 +308,7 @@ function HomeContent() {
         <RightSidebar
           messages={isAiMode ? aiMessages : messages}
           isAI={isAiMode}
+          aiBot={aiBot ?? undefined}
           open={infoOpen}
           onClose={() => setInfoOpen(false)}
         />

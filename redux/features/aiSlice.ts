@@ -119,14 +119,15 @@ const initialState: AIState = {
 
 export const getAIConversations = createAsyncThunk<
   AIConversationsResponse,
-  void,
+  string | void,
   {
     rejectValue: string;
   }
->("ai/getConversations", async (_, thunkAPI) => {
+>("ai/getConversations", async (provider, thunkAPI) => {
   try {
     const response = await API.get<AIConversationsResponse | AIConversation[]>(
       "/ai/conversations",
+      { params: { provider: provider || "gemini" } },
     );
 
     // Normalize payload in case backend returns array directly

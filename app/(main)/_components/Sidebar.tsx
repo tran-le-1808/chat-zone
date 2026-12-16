@@ -1,5 +1,6 @@
 "use client";
 
+import { AI_BOT_LIST, type AIBot } from "@/lib/aiBots";
 import { useEffect, useRef, useState } from "react";
 import { useAppSelector } from "@/redux/hooks";
 import { Conversation } from "@/types/chat";
@@ -26,7 +27,7 @@ interface SidebarProps {
   onLoadMore: () => void;
   onNewChat: () => void;
   onCreateGroup: () => void;
-  onSelectAiChat?: () => void;
+  onSelectAiChat?: (bot: AIBot) => void;
 }
 
 export default function Sidebar({
@@ -43,7 +44,6 @@ export default function Sidebar({
 }: SidebarProps) {
   const { user } = useAppSelector((state) => state.auth);
   const { onlineUsers } = useAppSelector((state) => state.users);
-  const isAiSelected = selectedConversationId === "ai-chat";
   // Chỉ để chọn lời nhắn khi danh sách trống (đang tìm hay chưa có hội thoại)
   const [search, setSearch] = useState("");
 
@@ -120,30 +120,34 @@ export default function Sidebar({
         className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-4"
         aria-busy={loadingMore}
       >
-        {/* GEMINI AI (luôn ở đầu) */}
-        <button
-          type="button"
-          onClick={onSelectAiChat}
-          aria-current={isAiSelected ? "true" : undefined}
-          className={`flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition duration-200 active:scale-[0.99] ${
-            isAiSelected ? "bg-ai-soft ring-1 ring-ai/20" : "hover:bg-surface-2"
-          }`}
-        >
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#0d9488] to-[#0e7490] text-white shadow-[0_6px_14px_-6px_rgb(13_148_136/0.6)]">
-            <Bot className="h-6 w-6" aria-hidden />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <h3 className="truncate font-semibold">Gemini AI</h3>
-              <span className="rounded-md bg-ai-soft px-1.5 py-0.5 text-[11px] font-semibold text-ai">
-                Trợ lý
+        {/* TRỢ LÝ AI (luôn ở đầu) */}
+        {AI_BOT_LIST.map((bot) => {
+          const selected = selectedConversationId === bot.route;
+          return (
+            <button
+              key={bot.id}
+              type="button"
+              onClick={() => onSelectAiChat?.(bot.id)}
+              aria-current={selected ? "true" : undefined}
+              className={`flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition duration-200 active:scale-[0.99] ${
+                selected ? "bg-ai-soft ring-1 ring-ai/20" : "hover:bg-surface-2"
+              }`}
+            >
+              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white ${bot.avatar}`}>
+                <Bot className="h-6 w-6" aria-hidden />
               </span>
-            </div>
-            <p className="truncate text-sm text-fg-muted">
-              Hỏi tôi bất kỳ điều gì…
-            </p>
-          </div>
-        </button>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <h3 className="truncate font-semibold">{bot.name}</h3>
+                  <span className="rounded-md bg-ai-soft px-1.5 py-0.5 text-[11px] font-semibold text-ai">
+                    Trợ lý
+                  </span>
+                </div>
+                <p className="truncate text-sm text-fg-muted">{bot.tagline}</p>
+              </div>
+            </button>
+          );
+        })}
 
         <p className="px-2.5 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-fg-subtle">
           Hội thoại
