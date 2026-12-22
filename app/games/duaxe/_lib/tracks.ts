@@ -14,6 +14,8 @@ export interface TrackDef {
   width: number;
   /** vị trí các hàng hộp quà (tỉ lệ quãng đường 0..1) */
   boxRows: number[];
+  /** số đề-pa tăng tốc (tự đặt ở các đoạn thẳng nhất), mặc định 3 */
+  pads?: number;
   theme: {
     ground: string;
     ground2: string;

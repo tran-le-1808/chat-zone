@@ -6,7 +6,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { Environment, useGLTF, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { checkerTexture, propSpots, questionTexture, ribbon, wallBlocks } from "../_lib/geometry";
-import { KART, type Kart } from "../_lib/race";
+import { DRIFT_COLORS, driftTier, KART, type Kart } from "../_lib/race";
 import type { PropKind } from "../_lib/tracks";
 import type { RaceWorld } from "../_lib/world";
 import { KART_COLORS } from "./colors";
@@ -41,6 +41,7 @@ export default function RaceCanvas({ world }: { world: RaceWorld }) {
       </Suspense>
       <Walls world={world} />
       <Props world={world} />
+      <BoostPads world={world} />
       <ItemBoxes world={world} />
       <Hazards world={world} />
       <Suspense fallback={null}>
@@ -418,6 +419,71 @@ function Props({ world }: { world: RaceWorld }) {
   );
 }
 
+// ---------------------------------------------------------------- đề-pa tăng tốc
+/** Hình mũi tên chữ V nằm phẳng, chĩa theo trục +x (chiều chạy) */
+function chevronShape(w: number, len: number, thick: number) {
+  const sh = new THREE.Shape();
+  sh.moveTo(-len / 2, w / 2);
+  sh.lineTo(len / 2 - thick, 0);
+  sh.lineTo(-len / 2, -w / 2);
+  sh.lineTo(-len / 2 + thick, -w / 2);
+  sh.lineTo(len / 2, 0);
+  sh.lineTo(-len / 2 + thick, w / 2);
+  sh.closePath();
+  return sh;
+}
+
+function BoostPads({ world }: { world: RaceWorld }) {
+  const t = world.track;
+  const CHEV = 3;
+  const geo = useMemo(() => new THREE.ShapeGeometry(chevronShape(KART.padWidth * 0.8, 1.3, 0.45)), []);
+  const base = useMemo(() => new THREE.PlaneGeometry(KART.padLen, KART.padWidth), []);
+  const mats = useMemo(
+    () => Array.from({ length: CHEV }, () => new THREE.MeshBasicMaterial({ color: "#ffd166", transparent: true, opacity: 0.9, depthWrite: false })),
+    [],
+  );
+  useEffect(
+    () => () => {
+      geo.dispose();
+      base.dispose();
+      mats.forEach((m) => m.dispose());
+    },
+    [geo, base, mats],
+  );
+  // mũi tên sáng lần lượt chạy về phía trước
+  useFrame(() => {
+    const time = world.race.time;
+    mats.forEach((m, i) => {
+      const ph = (time * 3 - i / CHEV) % 1;
+      m.opacity = 0.35 + 0.65 * Math.max(0, Math.sin((ph < 0 ? ph + 1 : ph) * Math.PI));
+    });
+  });
+  const pads = useMemo(
+    () =>
+      t.pads.map((p) => {
+        const i = (p.i + Math.round(KART.padLen / 2 / (t.length / t.n))) % t.n;
+        const nx = -t.tz[i];
+        const nz = t.tx[i];
+        return { x: t.px[i] + nx * p.lat, z: t.pz[i] + nz * p.lat, h: Math.atan2(t.tz[i], t.tx[i]) };
+      }),
+    [t],
+  );
+  return (
+    <group>
+      {pads.map((p, k) => (
+        <group key={k} position={[p.x, 0.05, p.z]} rotation-y={-p.h}>
+          <mesh geometry={base} rotation-x={-Math.PI / 2} receiveShadow>
+            <meshStandardMaterial color="#ff6b35" emissive="#ff6b35" emissiveIntensity={0.35} roughness={0.4} />
+          </mesh>
+          {mats.map((m, i) => (
+            <mesh key={i} geometry={geo} material={m} rotation-x={-Math.PI / 2} position={[(i - (CHEV - 1) / 2) * 1.45, 0.01, 0]} />
+          ))}
+        </group>
+      ))}
+    </group>
+  );
+}
+
 // ---------------------------------------------------------------- hộp quà & vật cản
 function ItemBoxes({ world }: { world: RaceWorld }) {
   const t = world.track;
@@ -451,16 +517,27 @@ const HZ_POOL = 24;
 function Hazards({ world }: { world: RaceWorld }) {
   const oil = useRef<(THREE.Mesh | null)[]>([]);
   const ball = useRef<(THREE.Mesh | null)[]>([]);
+  const tops = useRef<(THREE.Group | null)[]>([]);
   useFrame(() => {
     const live = world.race.hazards.filter((h) => !h.dead);
     let io = 0;
     let ib = 0;
+    let it = 0;
     for (const h of live) {
       if (h.kind === "oil" && io < HZ_POOL) {
         const m = oil.current[io++];
         if (m) {
           m.visible = true;
           m.position.set(h.x, 0.06, h.z);
+        }
+      } else if (h.kind === "homing" && it < HZ_POOL) {
+        const g = tops.current[it++];
+        if (g) {
+          g.visible = true;
+          const time = world.race.time;
+          g.position.set(h.x, 0.75 + Math.sin(time * 9) * 0.08, h.z);
+          g.rotation.y = time * 22;
+          g.rotation.z = Math.sin(time * 5) * 0.12;
         }
       } else if (h.kind === "balloon" && ib < HZ_POOL) {
         const m = ball.current[ib++];
@@ -472,6 +549,7 @@ function Hazards({ world }: { world: RaceWorld }) {
     }
     for (let i = io; i < HZ_POOL; i++) if (oil.current[i]) oil.current[i]!.visible = false;
     for (let i = ib; i < HZ_POOL; i++) if (ball.current[i]) ball.current[i]!.visible = false;
+    for (let i = it; i < HZ_POOL; i++) if (tops.current[i]) tops.current[i]!.visible = false;
   });
   return (
     <group>
@@ -486,6 +564,27 @@ function Hazards({ world }: { world: RaceWorld }) {
           <sphereGeometry args={[0.9, 16, 12]} />
           <meshStandardMaterial color="#4cc9f0" transparent opacity={0.85} roughness={0.1} />
         </mesh>
+      ))}
+      {/* con quay đồ chơi: thân nón sọc, núm trên, mũi nhọn dưới */}
+      {Array.from({ length: HZ_POOL }, (_, i) => (
+        <group key={`t${i}`} ref={(g) => void (tops.current[i] = g)} visible={false}>
+          <mesh castShadow position={[0, 0.15, 0]}>
+            <cylinderGeometry args={[0.95, 0.2, 0.9, 16]} />
+            <meshStandardMaterial color="#e63995" roughness={0.35} metalness={0.1} />
+          </mesh>
+          <mesh position={[0, 0.62, 0]}>
+            <cylinderGeometry args={[0.98, 0.98, 0.12, 16]} />
+            <meshStandardMaterial color="#ffd166" roughness={0.3} />
+          </mesh>
+          <mesh position={[0, 0.85, 0]}>
+            <cylinderGeometry args={[0.14, 0.14, 0.45, 8]} />
+            <meshStandardMaterial color="#3a86ff" />
+          </mesh>
+          <mesh position={[0, -0.45, 0]} rotation-x={Math.PI}>
+            <coneGeometry args={[0.2, 0.4, 8]} />
+            <meshStandardMaterial color="#adb5bd" metalness={0.6} roughness={0.3} />
+          </mesh>
+        </group>
       ))}
     </group>
   );
@@ -532,7 +631,7 @@ function KartModel({ world, id, colorIdx, name, me }: { world: RaceWorld; id: st
   const shield = useRef<THREE.Mesh>(null);
   const sparks = useRef<(THREE.Mesh | null)[]>([]);
   const sparkMat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#4cc9f0" }), []);
-  const anim = useRef({ spin: 0, roll: 0, lastH: 0, steer: 0 });
+  const anim = useRef({ spin: 0, roll: 0, lastH: 0, steer: 0, hop: 0, lastDrift: 0 as number });
   useEffect(() => () => sparkMat.dispose(), [sparkMat]);
   useFrame((_, dt) => {
     const k: Kart | undefined = world.race.karts.find((x) => x.id === id);
@@ -542,7 +641,12 @@ function KartModel({ world, id, colorIdx, name, me }: { world: RaceWorld; id: st
     root.current.rotation.y = -k.heading;
     st.spin = k.spinT > 0 ? st.spin + dt * 14 : 0;
     body.current.rotation.y = -k.slip * 1.1 + st.spin;
-    body.current.position.y = k.boostT > 0 ? Math.sin(world.race.time * 40) * 0.03 : 0;
+    // nhảy nhẹ lúc bắt đầu drift
+    if (k.drift !== 0 && st.lastDrift === 0) st.hop = 1;
+    st.lastDrift = k.drift;
+    st.hop = Math.max(0, st.hop - dt / 0.28);
+    const hopY = Math.sin(st.hop * Math.PI) * 0.45;
+    body.current.position.y = hopY + (k.boostT > 0 ? Math.sin(world.race.time * 40) * 0.03 : 0);
     // góc lái hiển thị: theo tốc độ đổi hướng
     let dh = k.heading - st.lastH;
     while (dh > Math.PI) dh -= Math.PI * 2;
@@ -557,12 +661,18 @@ function KartModel({ world, id, colorIdx, name, me }: { world: RaceWorld; id: st
       flame.current.scale.setScalar(0.8 + Math.random() * 0.5);
     }
     if (shield.current) shield.current.visible = k.shieldT > 0;
-    const sv = k.drift !== 0;
-    sparkMat.color.set(k.driftCharge > 1.6 ? "#ff7a45" : k.driftCharge > 0.8 ? "#ffd166" : "#4cc9f0");
+    // tia lửa drift: xanh → cam → tím theo cấp, cấp càng cao tia càng nhiều / to
+    const sv = k.drift !== 0 && st.hop === 0;
+    const tier = driftTier(k.driftCharge);
+    sparkMat.color.set(DRIFT_COLORS[tier]);
     sparks.current.forEach((s, i) => {
       if (!s) return;
-      s.visible = sv;
-      if (sv) s.position.set(-1.15, 0.12 + Math.random() * 0.2, (i ? 1 : -1) * 0.6 + (Math.random() - 0.5) * 0.3);
+      const show = sv && (i < 2 || i < 2 + tier * 2);
+      s.visible = show;
+      if (!show) return;
+      const side = i % 2 ? 1 : -1;
+      s.position.set(-1.15 - Math.random() * 0.4 * tier, 0.1 + Math.random() * 0.25, side * 0.6 + (Math.random() - 0.5) * 0.35);
+      s.scale.setScalar(1 + tier * 0.25 + Math.random() * 0.3);
     });
   });
   return (
@@ -576,7 +686,7 @@ function KartModel({ world, id, colorIdx, name, me }: { world: RaceWorld; id: st
           <meshBasicMaterial color="#ff9f1c" transparent opacity={0.9} />
         </mesh>
         {/* tia lửa drift */}
-        {[0, 1].map((i) => (
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
           <mesh key={i} ref={(m) => void (sparks.current[i] = m)} material={sparkMat} visible={false}>
             <sphereGeometry args={[0.13, 6, 6]} />
           </mesh>

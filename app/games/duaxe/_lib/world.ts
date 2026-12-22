@@ -4,7 +4,9 @@
  * xe người khác thì nội suy từ gói vị trí nhận qua mạng. Chơi với máy: mọi xe đều ở máy này.
  */
 import {
+  applyStart,
   botInput,
+  KART,
   buildTrack,
   drainEvents,
   DT,
@@ -78,6 +80,9 @@ export class RaceWorld {
   fx: RaceEvent[] = [];
   private sendAcc = 0;
   private finishedSent = new Set<string>();
+  /** giây (âm) lúc bắt đầu giữ ga trong đếm ngược — cho xuất phát turbo */
+  private gasSince: number | null = null;
+  private started = false;
 
   constructor(opts: { track: TrackId; laps: number; items: boolean; seed: number; karts: WorldKart[]; myId: string; startAt: number; offset?: number; net?: NetAdapter | null; local: string[] }) {
     this.race = newRace({ track: opts.track, laps: opts.laps, items: opts.items, seed: opts.seed, karts: opts.karts });
@@ -153,6 +158,7 @@ export class RaceWorld {
         const late = Math.max(0, r.time - h.born);
         h.x += h.vx * late;
         h.z += h.vz * late;
+        if (h.kind === "homing") h.dist = (h.dist ?? 0) + KART.homingSpeed * late;
         r.hazards.push(h);
         this.fx.push({ type: "spawn", hazard: h });
       }
@@ -170,9 +176,16 @@ export class RaceWorld {
     const target = this.clock(nowMs);
     if (target <= 0) {
       r.time = Math.min(0, target);
+      // theo dõi lúc bắt đầu giữ ga (nhả ra là tính lại)
+      if (this.input.throttle > 0) this.gasSince ??= target;
+      else this.gasSince = null;
       return;
     }
     if (r.time < 0) r.time = 0;
+    if (!this.started) {
+      this.started = true;
+      this.applyStarts(target);
+    }
     let steps = 0;
     while (r.time + DT <= target && steps < 8) {
       this.stepOnce();
@@ -181,6 +194,18 @@ export class RaceWorld {
     // máy bị treo lâu: bỏ qua phần trễ thay vì chạy dồn
     if (target - r.time > 0.5) r.time = target;
     this.interpolateRemote(target);
+  }
+
+  /** Đèn xanh: xe mình theo thời điểm giữ ga; xe máy (chạy trên máy này) thì ngẫu nhiên theo độ giỏi */
+  private applyStarts(target: number) {
+    const r = this.race;
+    // vào trễ (mở trang khi đã đua được một lúc) thì bỏ qua
+    if (target > 1) return;
+    for (const k of r.karts) {
+      if (!this.local.has(k.id)) continue;
+      if (k.id === this.myId) applyStart(r, k, this.input.throttle > 0 ? this.gasSince : null);
+      else if (k.bot && r.rng() < 0.35 * k.skill) applyStart(r, k, -0.3);
+    }
   }
 
   private stepOnce() {
@@ -204,7 +229,7 @@ export class RaceWorld {
   private handleEvent(e: RaceEvent) {
     this.fx.push(e);
     if (!this.net) return;
-    if (e.type === "spawn" && e.hazard) this.net.sendEv({ type: "spawn", kart: e.hazard.owner, h: e.hazard });
+    if (e.type === "spawn" && e.hazard) this.net.sendEv({ type: "spawn", kart: e.hazard.owner, h: roundHazard(e.hazard) });
     else if (e.type === "kill" && e.id) this.net.sendEv({ type: "kill", id: e.id });
     else if (e.type === "box" && e.box !== undefined) this.net.sendEv({ type: "box", box: e.box });
     else if (e.type === "finish" && e.kart && !this.finishedSent.has(e.kart)) {
@@ -276,6 +301,15 @@ export class RaceWorld {
   drainFx() {
     return this.fx.splice(0, this.fx.length);
   }
+}
+
+/** Làm tròn số trong gói vật cản (gói sự kiện bị giới hạn kích thước ở máy chủ) */
+function roundHazard(h: Hazard): Hazard {
+  const r3 = (v: number) => Math.round(v * 1000) / 1000;
+  const out: Hazard = { ...h, x: r3(h.x), z: r3(h.z), vx: r3(h.vx), vz: r3(h.vz), born: r3(h.born) };
+  if (h.dist !== undefined) out.dist = r3(h.dist);
+  if (h.lat !== undefined) out.lat = r3(h.lat);
+  return out;
 }
 
 export { buildTrack };

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#2563eb" />
+    <title>Mất kết nối · Chat Zone</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body {
+        margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+        padding: 24px; box-sizing: border-box; text-align: center;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        background: #0d0f1e; color: #e8eaf0;
+      }
+      .card { max-width: 360px; }
+      img { width: 88px; height: 88px; border-radius: 22px; }
+      h1 { font-size: 22px; margin: 20px 0 8px; }
+      p { margin: 0 0 24px; color: #a5adbd; line-height: 1.5; }
+      button {
+        font: inherit; font-size: 16px; font-weight: 600; color: #fff; cursor: pointer;
+        background: linear-gradient(135deg, #2563eb, #6d4aff); border: 0; border-radius: 12px;
+        padding: 12px 28px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <img src="/icons/icon-192.png" alt="" />
+      <h1>Bạn đang offline</h1>
+      <p>Không có kết nối mạng. Kiểm tra Wi-Fi hoặc 4G rồi thử lại nhé.</p>
+      <button onclick="location.reload()">Thử lại</button>
+    </div>
+    <script>
+      window.addEventListener("online", function () { location.reload(); });
+    </script>
+  </body>
+</html>

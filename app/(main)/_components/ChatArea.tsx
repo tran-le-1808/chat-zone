@@ -64,6 +64,7 @@ import {
   X,
 } from "lucide-react";
 import { mediaUrl } from "@/lib/mediaUrl";
+import { typingLabel, useTyping } from "@/hooks/useTyping";
 
 /** Thời hạn chỉnh sửa (phút) — chỉ để ẩn nút; máy chủ mới là nơi kiểm tra (0 = không giới hạn) */
 const EDIT_WINDOW_MIN = Number(
@@ -129,6 +130,11 @@ export default function ChatArea({
   // Trả lời / chỉnh sửa / menu / tìm kiếm / nhảy tới tin
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
+  // "Đang nhập…" (chỉ hội thoại người – người)
+  const { typingNames, notifyTyping, stopTyping } = useTyping(
+    isAI ? null : selectedConversation?._id,
+    !isAI,
+  );
   const [menu, setMenu] = useState<MessageMenuState | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const call = useCall();
@@ -382,6 +388,7 @@ export default function ChatArea({
     if (!activeConversationId || !user?._id) {
       return;
     }
+    if (!isAI) stopTyping();
 
     //
     // AI CHAT FLOW
@@ -707,8 +714,13 @@ export default function ChatArea({
   const removeAt = <T,>(list: T[], index: number) =>
     list.filter((_, i) => i !== index);
 
+  const typingText = isAI
+    ? ""
+    : typingLabel(typingNames, !!selectedConversation?.isGroup);
   const statusText = isAI
     ? "Luôn sẵn sàng hỗ trợ"
+    : typingText
+      ? typingText
     : selectedConversation?.isGroup
       ? `${selectedConversation.participants?.length ?? 0} thành viên`
       : partnerOnline
@@ -759,16 +771,27 @@ export default function ChatArea({
                 : chatTitle || "Cuộc trò chuyện"}
             </h2>
             <p
+              aria-live="polite"
               className={`flex items-center gap-1.5 truncate text-xs ${
                 isAI
                   ? "text-ai"
+                  : typingText
+                    ? "text-primary"
                   : partnerOnline && !selectedConversation?.isGroup
                     ? "text-success"
                     : "text-fg-subtle"
               }`}
             >
-              {(isAI || (partnerOnline && !selectedConversation?.isGroup)) && (
-                <span className="h-1.5 w-1.5 rounded-full bg-current" />
+              {typingText ? (
+                <span className="typing-dots" aria-hidden>
+                  <span />
+                  <span />
+                  <span />
+                </span>
+              ) : (
+                (isAI || (partnerOnline && !selectedConversation?.isGroup)) && (
+                  <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                )
               )}
               {statusText}
             </p>
@@ -1433,7 +1456,12 @@ export default function ChatArea({
           <input
             value={text}
             disabled={!hasConversation}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              if (isAI || editing) return;
+              if (e.target.value.trim()) notifyTyping();
+              else stopTyping();
+            }}
             ref={composerRef}
             onKeyDown={(e) => {
               if (!isAI && e.key === "Escape") {

@@ -3,6 +3,7 @@
 import { getProfile, login } from "@/redux/features/authSlice";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { toast } from "sonner";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -96,6 +97,14 @@ export default function LoginPage() {
             error={errors.password?.message}
             {...register("password")}
           />
+          <div className="-mt-1 flex justify-end">
+            <Link
+              href="/forgot-password"
+              className="rounded text-sm font-medium text-accent hover:underline"
+            >
+              Quên mật khẩu?
+            </Link>
+          </div>
 
           <button
             type="submit"

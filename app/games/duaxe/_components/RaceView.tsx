@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import { partySound } from "../../_shared/party/sound";
 import { partyDisplay } from "../../_shared/party/theme";
 import { createEngineHum } from "../_lib/engineSound";
-import { ITEM_ICON, ITEM_LABEL, KART, type ItemKind } from "../_lib/race";
+import { ITEM_ICON, ITEM_KINDS, ITEM_LABEL, KART, type ItemKind } from "../_lib/race";
 import type { RaceWorld } from "../_lib/world";
 import { KART_COLORS } from "./colors";
 
@@ -18,6 +18,13 @@ interface Hud {
   total: number;
   lap: number;
   item: ItemKind | null;
+  /** turbo x3: còn mấy bình */
+  itemCount: number;
+  /** đang quay rút vật phẩm */
+  rolling: boolean;
+  /** có con quay đang đuổi mình */
+  homingOnMe: boolean;
+  toast: { text: string; color: string; id: number } | null;
   speed: number;
   boost: boolean;
   wrong: boolean;
@@ -49,7 +56,7 @@ export default function RaceView({ world, topLeft, overlay, onReady }: { world: 
   const [hud, setHud] = useState<Hud | null>(null);
   const [touch, setTouch] = useState(false);
   const held = useRef(new Set<string>());
-  const touchState = useRef({ left: false, right: false, gas: true, brake: false, drift: false, item: false });
+  const touchState = useRef({ left: false, right: false, gas: true, brake: false, drift: false, item: false, launch: false });
   const steer = useRef(0);
   const touchActive = useRef(false);
   const onReadyRef = useRef(onReady);
@@ -102,7 +109,9 @@ export default function RaceView({ world, topLeft, overlay, onReady }: { world: 
       const target = (r ? 1 : 0) - (l ? 1 : 0);
       steer.current += (target - steer.current) * (target === 0 ? 0.35 : 0.22);
       if (Math.abs(steer.current) < 0.02) steer.current = 0;
-      const gas = has(KEYS.up) || (ts.gas && touchActive.current);
+      // đếm ngược: ga tự động của cảm ứng tắt, phải giữ nút "xuất phát" (nếu không sẽ luôn bị chết máy)
+      const counting = world.clock() < 0;
+      const gas = has(KEYS.up) || (counting ? ts.launch : ts.gas && touchActive.current);
       const brake = has(KEYS.down) || ts.brake;
       world.input = {
         throttle: brake ? -1 : gas ? 1 : 0,
@@ -140,6 +149,12 @@ export default function RaceView({ world, topLeft, overlay, onReady }: { world: 
     let started = false;
     // bấm giờ vòng: tính từ lúc xe mình qua vạch
     const lapT = { lap: -1, start: 0, best: null as number | null };
+    // thông báo ngắn giữa màn hình (xuất phát turbo, hút gió…)
+    let toast: { text: string; color: string; id: number; until: number } | null = null;
+    let toastId = 0;
+    const say = (text: string, color: string, ms = 1300) => {
+      toast = { text, color, id: ++toastId, until: Date.now() + ms };
+    };
     const iv = setInterval(() => {
       const r = world.race;
       const me = world.me();
@@ -172,7 +187,17 @@ export default function RaceView({ world, topLeft, overlay, onReady }: { world: 
         if (e.type === "box" && mine) partySound.play("pop");
         else if (e.type === "item" && mine) partySound.play("correct");
         else if (e.type === "boost" && mine) partySound.play("pass");
-        else if (e.type === "hit" && mine) partySound.play("wrong");
+        else if (e.type === "pad" && mine) partySound.play("pass");
+        else if (e.type === "draft" && mine) {
+          partySound.play("pass");
+          say("🌬️ Hút gió!", "#a5f3fc", 900);
+        } else if (e.type === "start" && mine) {
+          partySound.play("correct");
+          say("🚀 Xuất phát turbo!", "#ffd166");
+        } else if (e.type === "stall" && mine) {
+          partySound.play("wrong");
+          say("💨 Chết máy! Giữ ga muộn hơn chút", "#ff8fa3", 1800);
+        } else if (e.type === "hit" && mine) partySound.play("wrong");
         else if (e.type === "lap" && mine) partySound.play("turn");
         else if (e.type === "finish" && mine) {
           partySound.play("win");
@@ -185,6 +210,10 @@ export default function RaceView({ world, topLeft, overlay, onReady }: { world: 
         total: st.length,
         lap: me ? Math.max(1, Math.min(r.laps, me.lap + 1)) : 1,
         item: me?.item ?? null,
+        itemCount: me?.itemCount ?? 0,
+        rolling: !!me && me.rollT > 0,
+        homingOnMe: !!me && me.finish === null && r.hazards.some((h) => !h.dead && h.kind === "homing" && h.target === me.id),
+        toast: toast && toast.until > Date.now() ? { text: toast.text, color: toast.color, id: toast.id } : null,
         speed: me ? Math.abs(me.speed) : 0,
         boost: !!me && me.boostT > 0,
         wrong: !!me && world.wrongWay(me),
@@ -241,14 +270,36 @@ export default function RaceView({ world, topLeft, overlay, onReady }: { world: 
       {world.race.items && (
         <button
           type="button"
-          aria-label={hud?.item ? `Dùng ${ITEM_LABEL[hud.item]}` : "Chưa có vật phẩm"}
+          aria-label={hud?.rolling ? "Đang rút vật phẩm" : hud?.item ? `Dùng ${ITEM_LABEL[hud.item]}` : "Chưa có vật phẩm"}
           onPointerDown={(e) => hold(e, "item", true)}
           onPointerUp={(e) => hold(e, "item", false)}
           onPointerLeave={(e) => hold(e, "item", false)}
-          className="absolute left-1/2 top-3 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-2xl border-2 border-white/40 bg-black/40 text-4xl backdrop-blur"
+          className={`absolute left-1/2 top-3 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-2xl border-2 bg-black/40 text-4xl backdrop-blur ${hud?.rolling ? "border-[#ffd166]" : "border-white/40"}`}
         >
-          {hud?.item ? ITEM_ICON[hud.item] : <span className="text-base text-white/40">?</span>}
+          {/* vòng quay: lướt qua các biểu tượng rồi dừng ở vật phẩm rút được */}
+          {hud?.rolling ? (
+            <span className="opacity-80">{ITEM_ICON[ITEM_KINDS[Math.floor(hud.clock * 14) % ITEM_KINDS.length]]}</span>
+          ) : hud?.item ? (
+            ITEM_ICON[hud.item]
+          ) : (
+            <span className="text-base text-white/40">?</span>
+          )}
+          {!hud?.rolling && hud?.item === "triple" && (
+            <span className="absolute -bottom-1.5 -right-1.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-[#ffd166] px-1 text-sm font-black text-black">×{hud.itemCount}</span>
+          )}
         </button>
+      )}
+      {hud?.homingOnMe && (
+        <div className="pointer-events-none absolute inset-x-0 top-24 flex justify-center">
+          <span className="animate-pulse rounded-xl bg-[#e63995] px-4 py-2 text-base font-black text-white shadow-lg">🌀 Con quay đang đuổi bạn!</span>
+        </div>
+      )}
+      {hud?.toast && (
+        <div className="pointer-events-none absolute inset-x-0 top-[30%] flex justify-center">
+          <span key={hud.toast.id} className={`${partyDisplay.className} animate-fade-up text-4xl drop-shadow-[0_4px_12px_rgba(0,0,0,.7)] sm:text-5xl`} style={{ color: hud.toast.color }}>
+            {hud.toast.text}
+          </span>
+        </div>
       )}
 
       {/* bảng xếp hạng nhỏ */}
@@ -300,6 +351,22 @@ export default function RaceView({ world, topLeft, overlay, onReady }: { world: 
           </span>
         </div>
       )}
+      {/* điện thoại: nút giữ để xuất phát turbo trong lúc đếm ngược */}
+      {touch && hud && hud.clock < 0 && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-[max(120px,calc(env(safe-area-inset-bottom)+120px))] flex justify-center">
+          <button
+            type="button"
+            aria-label="Giữ để xuất phát turbo"
+            onPointerDown={(e) => hold(e, "launch", true)}
+            onPointerUp={(e) => hold(e, "launch", false)}
+            onPointerCancel={(e) => hold(e, "launch", false)}
+            onPointerLeave={(e) => hold(e, "launch", false)}
+            className={`${tbtn} h-16 px-6 text-base`}
+          >
+            🚀 Giữ đúng lúc đèn xanh
+          </button>
+        </div>
+      )}
       {hud?.wrong && hud.finished === null && (
         <div className="pointer-events-none absolute inset-x-0 top-24 flex justify-center">
           <span className="rounded-xl bg-[#e63946] px-4 py-2 text-lg font-black text-white">⚠️ Đi ngược chiều!</span>
@@ -314,7 +381,7 @@ export default function RaceView({ world, topLeft, overlay, onReady }: { world: 
       {/* hướng dẫn phím (máy tính) */}
       {!touch && hud && hud.clock < 4 && (
         <p className="pointer-events-none absolute inset-x-0 bottom-4 text-center text-xs font-semibold text-white/80 drop-shadow">
-          W/↑ ga · S/↓ phanh · A D/← → lái · Space giữ để drift (nhả để tăng tốc) · E dùng vật phẩm
+          W/↑ ga (giữ đúng lúc đèn xanh = xuất phát turbo) · A D/← → lái · Space giữ để drift: xanh → cam → tím rồi nhả · E vật phẩm
         </p>
       )}
 

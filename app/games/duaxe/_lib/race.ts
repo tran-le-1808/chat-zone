@@ -1,7 +1,9 @@
 /**
  * MÔ PHỎNG ĐUA XE ĐỒ CHƠI (thuần TypeScript, bước cố định DT = 1/60 giây):
  * dựng đường đua từ điểm mốc, vật lý xe kiểu arcade (ga, phanh, lái, drift tích tăng tốc),
- * vật phẩm (tăng tốc, vũng dầu, bóng nước, khiên), đếm vòng, xếp hạng và máy lái.
+ * drift 3 cấp (xanh → cam → tím), đề-pa tăng tốc, hút gió sau xe khác, xuất phát turbo,
+ * vật phẩm (turbo, turbo x3, vũng dầu, bóng nước, con quay đuổi, khiên) có vòng quay rút thăm,
+ * đếm vòng, xếp hạng và máy lái (biết drift, có "cao su" để bám đuổi người chơi).
  * Dùng chung cho chơi với máy và chơi online (mỗi máy tự mô phỏng xe của mình).
  */
 import { TRACKS, type TrackDef, type TrackId } from "./tracks";
@@ -24,16 +26,50 @@ export const KART = {
   spinTime: 1.1,
   shieldTime: 6,
   boostTime: 1.4,
+  /** drift: ngưỡng tích (giây) và thời gian tăng tốc từng cấp */
+  driftTiers: [
+    { charge: 0.8, boost: 0.55 },
+    { charge: 1.6, boost: 1.0 },
+    { charge: 2.6, boost: 1.6 },
+  ],
+  /** đề-pa tăng tốc trên mặt đường */
+  padBoost: 0.9,
+  padLen: 5,
+  padWidth: 3.2,
+  /** hút gió: chạy sát sau xe khác đủ lâu thì được tăng tốc */
+  draftNeed: 1.2,
+  draftBoost: 0.8,
+  /** vòng quay rút vật phẩm (không dùng được tới khi quay xong) */
+  rollTime: 1.0,
+  /** con quay đuổi */
+  homingSpeed: 42,
+  homingLife: 9,
+  /** xuất phát turbo / chết máy */
+  startBoost: 1.3,
+  stallTime: 0.9,
 };
 
-export type ItemKind = "boost" | "oil" | "balloon" | "shield";
+/** Cấp drift hiện tại (0 = chưa đủ, 1..3) */
+export function driftTier(charge: number) {
+  let tier = 0;
+  KART.driftTiers.forEach((t, i) => {
+    if (charge >= t.charge) tier = i + 1;
+  });
+  return tier;
+}
+export const DRIFT_COLORS = ["#4cc9f0", "#4cc9f0", "#ff9f1c", "#c77dff"];
+
+export type ItemKind = "boost" | "triple" | "oil" | "balloon" | "homing" | "shield";
+export const ITEM_KINDS: ItemKind[] = ["boost", "triple", "oil", "balloon", "homing", "shield"];
 export const ITEM_LABEL: Record<ItemKind, string> = {
   boost: "Bình turbo",
+  triple: "Turbo x3",
   oil: "Vũng dầu",
   balloon: "Bóng nước",
+  homing: "Con quay đuổi",
   shield: "Khiên bong bóng",
 };
-export const ITEM_ICON: Record<ItemKind, string> = { boost: "🚀", oil: "🛢️", balloon: "🎈", shield: "🫧" };
+export const ITEM_ICON: Record<ItemKind, string> = { boost: "🚀", triple: "⚡", oil: "🛢️", balloon: "🎈", homing: "🌀", shield: "🫧" };
 
 // ---------------------------------------------------------------- đường đua
 export interface Track {
@@ -52,6 +88,8 @@ export interface Track {
   /** độ cong (độ đổi hướng / mét) quanh mỗi điểm, cho máy lái giảm tốc */
   curv: Float32Array;
   boxes: { x: number; z: number; row: number; i: number }[];
+  /** đề-pa tăng tốc: chỉ số mẫu đầu đề-pa + độ lệch ngang tâm */
+  pads: { i: number; lat: number }[];
 }
 
 function catmull(p0: number, p1: number, p2: number, p3: number, t: number) {
@@ -135,9 +173,38 @@ export function buildTrack(id: TrackId): Track {
       boxes.push({ x: px[i] + nx * off, z: pz[i] + nz * off, row, i: k });
     }
   });
-  const track: Track = { def, px, pz, tx, tz, s, n, length: total, half, curv, boxes };
+  const track: Track = { def, px, pz, tx, tz, s, n, length: total, half, curv, boxes, pads: placePads(def, n, step, curv, boxes) };
   trackCache.set(id, track);
   return track;
+}
+
+/**
+ * Đặt đề-pa tự động ở các đoạn thẳng nhất (độ cong nhỏ trong ~30 m phía trước),
+ * cách xa vạch đích và hộp quà, xen kẽ trái / giữa / phải.
+ */
+function placePads(def: TrackDef, n: number, step: number, curv: Float32Array, boxes: Track["boxes"]) {
+  const want = def.pads ?? 3;
+  const win = Math.round(30 / step);
+  const score: { i: number; c: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    let c = 0;
+    for (let k = 0; k < win; k++) c = Math.max(c, curv[(i + k) % n]);
+    score.push({ i, c });
+  }
+  score.sort((a, b) => a.c - b.c);
+  const boxIdx = def.boxRows.map((f) => Math.floor(f * n) % n);
+  const ringDist = (a: number, b: number) => Math.min(Math.abs(a - b), n - Math.abs(a - b)) * step;
+  const picked: number[] = [];
+  for (const { i } of score) {
+    if (picked.length >= want) break;
+    if (ringDist(i, 0) < 25) continue; // không đặt sát vạch xuất phát
+    if (boxIdx.some((b) => ringDist(i, b) < 14)) continue;
+    if (picked.some((p) => ringDist(i, p) < n * step * 0.18)) continue;
+    picked.push(i);
+  }
+  void boxes;
+  const lanes = [0, 0.5, -0.5];
+  return picked.sort((a, b) => a - b).map((i, k) => ({ i, lat: lanes[k % lanes.length] * def.width * 0.5 }));
 }
 
 export function wrapAngle(a: number) {
@@ -202,7 +269,15 @@ export interface Kart {
   /** đã về đích (thời gian đua, giây) */
   finish: number | null;
   item: ItemKind | null;
+  /** số lần còn lại (turbo x3) */
+  itemCount: number;
+  /** vòng quay rút vật phẩm còn bao lâu */
+  rollT: number;
   boostT: number;
+  /** chết máy lúc xuất phát (không ga được) */
+  stallT: number;
+  /** thời gian đã chạy sát sau xe khác */
+  draftT: number;
   spinT: number;
   shieldT: number;
   drift: 0 | -1 | 1;
@@ -218,7 +293,11 @@ export interface Kart {
 
 export interface Hazard {
   id: string;
-  kind: "oil" | "balloon";
+  kind: "oil" | "balloon" | "homing";
+  /** con quay đuổi: xe bị nhắm, quãng đường dọc tim đường, độ lệch ngang hiện tại */
+  target?: string;
+  dist?: number;
+  lat?: number;
   owner: string;
   x: number;
   z: number;
@@ -232,7 +311,7 @@ export interface Hazard {
 }
 
 export interface RaceEvent {
-  type: "spawn" | "kill" | "box" | "hit" | "lap" | "finish" | "item" | "boost";
+  type: "spawn" | "kill" | "box" | "hit" | "lap" | "finish" | "item" | "boost" | "pad" | "draft" | "start" | "stall";
   kart?: string;
   hazard?: Hazard;
   id?: string;
@@ -290,7 +369,11 @@ export function newKart(t: Track, slot: number, p: { id: string; name: string; c
     s: t.s[pr.idx],
     finish: null,
     item: null,
+    itemCount: 0,
+    rollT: 0,
     boostT: 0,
+    stallT: 0,
+    draftT: 0,
     spinT: 0,
     shieldT: 0,
     drift: 0,
@@ -333,10 +416,12 @@ export function standings(r: RaceState): Kart[] {
 export function rollItem(rank: number, total: number, rng: () => number): ItemKind {
   const back = total > 1 ? rank / (total - 1) : 0; // 0 = dẫn đầu, 1 = bét
   const w: [ItemKind, number][] = [
-    ["boost", 1 + back * 3],
+    ["boost", 1 + back * 2],
+    ["triple", back > 0.4 ? back * 2.6 : 0],
     ["balloon", 1.5 + back * 0.5],
+    ["homing", rank > 0 ? 0.3 + back * 1.4 : 0], // xe dẫn đầu không có ai để đuổi
     ["oil", 2 - back * 1.2],
-    ["shield", 1.2],
+    ["shield", 1.2 - back * 0.4],
   ];
   const sum = w.reduce((a, [, x]) => a + x, 0);
   let r = rng() * sum;
@@ -360,14 +445,20 @@ export function stepKart(r: RaceState, k: Kart, inp: KartInput, others: { x: num
   }
   k.boostT = Math.max(0, k.boostT - DT);
   k.shieldT = Math.max(0, k.shieldT - DT);
+  k.rollT = Math.max(0, k.rollT - DT);
   const spinning = k.spinT > 0;
   if (spinning) {
     k.spinT = Math.max(0, k.spinT - DT);
     inp = NO_INPUT;
   }
+  if (k.stallT > 0) {
+    // chết máy lúc xuất phát: lái được nhưng không ga
+    k.stallT = Math.max(0, k.stallT - DT);
+    inp = { ...inp, throttle: Math.min(0, inp.throttle), drift: false };
+  }
   const off = Math.abs(k.lat) > t.half;
   const boosted = k.boostT > 0;
-  const max = (boosted ? KART.boostSpeed : KART.maxSpeed) * (off && !boosted ? 0.55 : 1) * (k.bot ? k.skill : 1);
+  const max = (boosted ? KART.boostSpeed : KART.maxSpeed) * (off && !boosted ? 0.55 : 1) * (k.bot ? k.skill * rubberBand(r, k) : 1);
 
   // ga / phanh
   if (inp.throttle > 0) k.speed += KART.accel * inp.throttle * DT * (boosted ? 1.6 : 1);
@@ -382,12 +473,10 @@ export function stepKart(r: RaceState, k: Kart, inp: KartInput, others: { x: num
     if (k.drift === 0) k.drift = inp.steer > 0 ? 1 : -1;
   }
   if (k.drift !== 0 && (!inp.drift || k.speed < KART.driftMin * 0.7 || spinning)) {
-    // nhả drift: tích đủ thì được tăng tốc
-    if (k.driftCharge > 1.6) {
-      k.boostT = Math.max(k.boostT, 1.0);
-      emit(r, { type: "boost", kart: k.id });
-    } else if (k.driftCharge > 0.8) {
-      k.boostT = Math.max(k.boostT, 0.55);
+    // nhả drift: tích tới cấp nào thì tăng tốc theo cấp đó (xanh / cam / tím)
+    const tier = spinning ? 0 : driftTier(k.driftCharge);
+    if (tier > 0) {
+      k.boostT = Math.max(k.boostT, KART.driftTiers[tier - 1].boost);
       emit(r, { type: "boost", kart: k.id });
     }
     k.drift = 0;
@@ -413,6 +502,32 @@ export function stepKart(r: RaceState, k: Kart, inp: KartInput, others: { x: num
   const mv = spinning ? k.speed * 0.4 : k.speed;
   k.x += Math.cos(k.heading) * mv * DT;
   k.z += Math.sin(k.heading) * mv * DT;
+
+  // hút gió: có xe ngay phía trước (trong hình nón hẹp, 3..14 m) đủ lâu thì được đẩy
+  if (!spinning && k.finish === null && k.speed > KART.maxSpeed * 0.6) {
+    const fx = Math.cos(k.heading);
+    const fz = Math.sin(k.heading);
+    let behind = false;
+    for (const o of others) {
+      const dx = o.x - k.x;
+      const dz = o.z - k.z;
+      const ahead = dx * fx + dz * fz;
+      if (ahead < 3 || ahead > 14) continue;
+      const side = Math.abs(-dx * fz + dz * fx);
+      if (side < 1.6) {
+        behind = true;
+        break;
+      }
+    }
+    if (behind) {
+      k.draftT += DT;
+      if (k.draftT >= KART.draftNeed) {
+        k.draftT = 0;
+        k.boostT = Math.max(k.boostT, KART.draftBoost);
+        emit(r, { type: "draft", kart: k.id });
+      }
+    } else k.draftT = Math.max(0, k.draftT - DT * 2);
+  } else k.draftT = 0;
 
   // va chạm xe khác (đẩy nhau ra)
   for (const o of others) {
@@ -466,6 +581,15 @@ export function stepKart(r: RaceState, k: Kart, inp: KartInput, others: { x: num
   } else if (prevIdx < half / 2 && k.idx > t.n - half / 2) k.lap -= 1;
   k.s = t.s[k.idx];
 
+  // đề-pa tăng tốc
+  for (const pad of t.pads) {
+    const d = (k.idx - pad.i + t.n) % t.n;
+    if (d * (t.length / t.n) > KART.padLen) continue;
+    if (Math.abs(k.lat - pad.lat) > KART.padWidth / 2 + KART.radius * 0.5) continue;
+    if (k.boostT < KART.padBoost - 0.1) emit(r, { type: "pad", kart: k.id });
+    k.boostT = Math.max(k.boostT, KART.padBoost);
+  }
+
   // nhặt hộp quà
   if (r.items) {
     for (let b = 0; b < t.boxes.length; b++) {
@@ -477,6 +601,8 @@ export function stepKart(r: RaceState, k: Kart, inp: KartInput, others: { x: num
         if (!k.item) {
           const ranks = standings(r);
           k.item = rollItem(ranks.indexOf(k), ranks.length, r.rng);
+          k.itemCount = k.item === "triple" ? 3 : 1;
+          k.rollT = KART.rollTime;
           emit(r, { type: "item", kart: k.id, item: k.item });
         }
       }
@@ -484,8 +610,37 @@ export function stepKart(r: RaceState, k: Kart, inp: KartInput, others: { x: num
   }
 
   // dùng vật phẩm (nhấn — không giữ)
-  if (inp.item && !k.itemHeld && k.item && !spinning) fireItem(r, k);
+  if (inp.item && !k.itemHeld && k.item && !spinning && k.rollT <= 0) fireItem(r, k);
   k.itemHeld = inp.item;
+}
+
+/**
+ * "Cao su" cho máy: tụt xa sau người chơi dẫn đầu thì nhanh hơn chút, vượt xa thì chậm lại,
+ * để cuộc đua luôn sát nút. Chỉ tính theo xe người (không phải máy).
+ */
+export function rubberBand(r: RaceState, k: Kart) {
+  let best = -Infinity;
+  for (const o of r.karts) if (!o.bot && o.finish === null) best = Math.max(best, progress(o, r.track));
+  if (best === -Infinity) return 1;
+  const gap = (best - progress(k, r.track)) / r.track.length; // dương = máy đang tụt sau
+  return Math.max(0.93, Math.min(1.09, 1 + gap * 0.18));
+}
+
+/**
+ * Xuất phát: gọi một lần đúng lúc đèn xanh.
+ * `gasSince` = giây (âm) lúc bắt đầu giữ ga trong đếm ngược, null = không giữ.
+ * Giữ ga trong ~0.75 s cuối → turbo; giữ quá sớm → chết máy.
+ */
+export function applyStart(r: RaceState, k: Kart, gasSince: number | null) {
+  if (gasSince === null) return;
+  if (gasSince >= -0.75) {
+    k.boostT = Math.max(k.boostT, KART.startBoost);
+    k.speed = Math.max(k.speed, KART.maxSpeed * 0.6);
+    emit(r, { type: "start", kart: k.id });
+  } else if (gasSince < -1.8) {
+    k.stallT = KART.stallTime;
+    emit(r, { type: "stall", kart: k.id });
+  }
 }
 
 /** Lái tự động bám tim đường (dùng cho máy lái & sau khi về đích) */
@@ -504,7 +659,42 @@ function autoSteer(t: Track, k: Kart, laneOff: number) {
 export function fireItem(r: RaceState, k: Kart) {
   const it = k.item;
   if (!it) return;
+  if (it === "triple") {
+    // turbo x3: mỗi lần nhấn dùng một bình
+    k.itemCount = Math.max(0, k.itemCount - 1);
+    if (k.itemCount === 0) k.item = null;
+    k.boostT = Math.max(k.boostT, 1.0);
+    emit(r, { type: "boost", kart: k.id });
+    return;
+  }
   k.item = null;
+  k.itemCount = 0;
+  if (it === "homing") {
+    // nhắm xe ngay phía trên trong bảng xếp hạng
+    const ranks = standings(r);
+    const me = ranks.indexOf(k);
+    const target = me > 0 ? ranks[me - 1].id : undefined;
+    r.seq += 1;
+    const h: Hazard = {
+      id: `${k.id}:${r.seq}`,
+      kind: "homing",
+      owner: k.id,
+      target,
+      dist: k.lap * r.track.length + k.s + 2.5,
+      lat: k.lat,
+      x: k.x,
+      z: k.z,
+      vx: 0,
+      vz: 0,
+      born: r.time,
+      life: KART.homingLife,
+      idx: k.idx,
+      dead: false,
+    };
+    r.hazards.push(h);
+    emit(r, { type: "spawn", hazard: { ...h } });
+    return;
+  }
   if (it === "boost") {
     k.boostT = Math.max(k.boostT, KART.boostTime);
     emit(r, { type: "boost", kart: k.id });
@@ -545,7 +735,12 @@ export function stepHazards(r: RaceState, mine: Set<string>) {
       h.dead = true;
       continue;
     }
-    if (h.kind === "balloon") {
+    if (h.kind === "homing") {
+      if (!stepHoming(r, h)) {
+        h.dead = true;
+        continue;
+      }
+    } else if (h.kind === "balloon") {
       h.x += h.vx * DT;
       h.z += h.vz * DT;
       const pr = project(t, h.x, h.z, h.idx);
@@ -555,11 +750,11 @@ export function stepHazards(r: RaceState, mine: Set<string>) {
         continue;
       }
     }
-    const rad = h.kind === "oil" ? 1.7 : 1.3;
+    const rad = h.kind === "oil" ? 1.7 : h.kind === "homing" ? 1.4 : 1.3;
     for (const k of r.karts) {
       if (!mine.has(k.id) || k.finish !== null) continue;
-      // không tự trúng bóng của mình ngay khi vừa ném
-      if (h.owner === k.id && r.time - h.born < 0.6) continue;
+      // không tự trúng bóng của mình ngay khi vừa ném; con quay không bao giờ quay lại người ném
+      if (h.owner === k.id && (h.kind === "homing" || r.time - h.born < 0.6)) continue;
       if ((h.x - k.x) ** 2 + (h.z - k.z) ** 2 < (rad + KART.radius * 0.6) ** 2) {
         h.dead = true;
         const spun = hitKart(r, k);
@@ -572,7 +767,43 @@ export function stepHazards(r: RaceState, mine: Set<string>) {
   if (r.hazards.length > 60) r.hazards = r.hazards.filter((h) => !h.dead);
 }
 
-/** Máy lái: bám làn riêng, giảm tốc trước cua, dùng vật phẩm khi hợp lý */
+/**
+ * Con quay đuổi chạy dọc tim đường (giống nhau trên mọi máy vì chỉ phụ thuộc thời gian),
+ * khi tới gần xe bị nhắm thì lao thẳng vào xe đó. Trả về false nếu hết đường đuổi.
+ */
+function stepHoming(r: RaceState, h: Hazard) {
+  const t = r.track;
+  const target = h.target ? r.karts.find((k) => k.id === h.target) : undefined;
+  if (target && target.finish !== null) return false;
+  h.dist = (h.dist ?? 0) + KART.homingSpeed * DT;
+  const tp = target ? target.lap * t.length + target.s : Infinity;
+  const gap = tp - h.dist;
+  if (target && gap < 14 && gap > -6) {
+    // gần rồi: lao thẳng vào xe
+    const dx = target.x - h.x;
+    const dz = target.z - h.z;
+    const d = Math.hypot(dx, dz) || 1;
+    const step = Math.min(d, KART.homingSpeed * 1.1 * DT);
+    h.x += (dx / d) * step;
+    h.z += (dz / d) * step;
+    const pr = project(t, h.x, h.z, h.idx);
+    h.idx = pr.idx;
+    h.lat = pr.lat;
+    return true;
+  }
+  if (target && gap <= -6) return false; // vượt quá mục tiêu (mục tiêu bị đẩy lùi / dịch chuyển)
+  // bám tim đường, độ lệch ngang dần về làn của mục tiêu
+  const s = ((h.dist % t.length) + t.length) % t.length;
+  const i = Math.min(t.n - 1, Math.floor(s / (t.length / t.n)));
+  const wantLat = target ? target.lat : 0;
+  h.lat = (h.lat ?? 0) + (wantLat - (h.lat ?? 0)) * Math.min(1, DT * 2);
+  h.idx = i;
+  h.x = t.px[i] - t.tz[i] * h.lat;
+  h.z = t.pz[i] + t.tx[i] * h.lat;
+  return true;
+}
+
+/** Máy lái: bám làn riêng, giảm tốc trước cua, drift ở cua dài, dùng vật phẩm khi hợp lý */
 export function botInput(r: RaceState, k: Kart): KartInput {
   const t = r.track;
   const lane = k.lane * t.half * 0.45;
@@ -583,13 +814,22 @@ export function botInput(r: RaceState, k: Kart): KartInput {
   const corner = 0.06 / Math.max(0.004, curv);
   const want = Math.min(KART.maxSpeed, 8 + corner * 4.2);
   const throttle = k.speed > want + 2 ? -0.6 : k.speed > want ? 0.1 : 1;
+
+  // drift ở cua dài (máy giỏi mới biết): bắt đầu khi đang lái gắt, giữ tới khi cua hết
+  let drift = false;
+  if (k.skill >= 0.95) {
+    if (k.drift !== 0) drift = curv > 0.012 && Math.sign(steer) !== -k.drift;
+    else drift = curv > 0.03 && Math.abs(steer) > 0.45 && k.speed > KART.driftMin + 3;
+  }
+
   let item = false;
   k.aiItemT -= DT;
   if (k.item && k.aiItemT <= 0) {
     k.aiItemT = 0.5 + r.rng() * 1.5;
     const ranks = standings(r);
     const me = ranks.indexOf(k);
-    if (k.item === "boost" && curv < 0.02) item = true;
+    if ((k.item === "boost" || k.item === "triple") && curv < 0.02) item = true;
+    else if (k.item === "homing" && me > 0) item = true;
     else if (k.item === "shield") item = true;
     else if (k.item === "oil" && me < ranks.length - 1) item = true;
     else if (k.item === "balloon" && me > 0) {
@@ -599,7 +839,7 @@ export function botInput(r: RaceState, k: Kart): KartInput {
     }
     if (r.rng() < 0.15) item = true;
   }
-  return { throttle, steer, drift: false, item };
+  return { throttle, steer, drift, item };
 }
 
 /** Một bước cho cả cuộc đua (chơi với máy): mọi xe trên máy này */

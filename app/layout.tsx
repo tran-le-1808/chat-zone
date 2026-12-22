@@ -9,6 +9,8 @@ import AuthInitializer from "@/components/providers/AuthInitializer";
 import SocketProvider from "@/components/providers/SocketProvider";
 import CallProvider from "@/components/call/CallProvider";
 import { beVietnam } from "@/lib/fonts";
+import ServiceWorkerRegister from "@/components/providers/ServiceWorkerRegister";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -25,12 +27,46 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  themeColor: "#2563eb",
 };
 
 export const metadata: Metadata = {
-  title: "Chat Zone — Trò chuyện & chơi game cùng bạn bè",
-  description:
-    "Nhắn tin thời gian thực, trợ lý Gemini AI, Cờ Tỷ Phú và Bida online cùng bạn bè.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: `${SITE_NAME} — Trò chuyện & chơi game cùng bạn bè`,
+    template: `%s · ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    "chat online",
+    "game online",
+    "chơi game cùng bạn bè",
+    "cờ tướng online",
+    "tiến lên miền nam",
+    "bida online",
+    "cờ tỷ phú",
+    "ma sói online",
+  ],
+  openGraph: {
+    type: "website",
+    locale: "vi_VN",
+    siteName: SITE_NAME,
+    url: SITE_URL,
+    title: `${SITE_NAME} — Trò chuyện & chơi game cùng bạn bè`,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_NAME} — Trò chuyện & chơi game cùng bạn bè`,
+    description: SITE_DESCRIPTION,
+  },
+  appleWebApp: {
+    capable: true,
+    title: SITE_NAME,
+    statusBarStyle: "black-translucent",
+  },
+  formatDetection: { telephone: false },
 };
 
 export default function RootLayout({
@@ -54,6 +90,7 @@ export default function RootLayout({
         </ReduxProvider>
         <Toaster position="top-right" richColors closeButton theme="system" />
         <ConfirmHost />
+        <ServiceWorkerRegister />
       </body>
     </html>
   );

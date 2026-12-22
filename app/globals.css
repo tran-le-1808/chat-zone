@@ -274,3 +274,38 @@ button:disabled {
     radial-gradient(50rem 28rem at 110% 0%, var(--glow-2), transparent 60%);
   background-attachment: fixed;
 }
+
+/* iOS Safari tự zoom khi focus ô nhập có font-size < 16px.
+   Trên thiết bị cảm ứng ép 16px cho input/textarea/select (rule không nằm trong @layer
+   nên thắng các class text-sm/text-xs của Tailwind). Vẫn giữ pinch-zoom cho người dùng. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  textarea,
+  select,
+  [contenteditable="true"] {
+    font-size: 16px;
+  }
+}
+
+/* Ba chấm nhảy cho "đang nhập…" */
+.typing-dots {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+}
+.typing-dots > span {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: currentColor;
+  animation: typing-dot 1.2s infinite ease-in-out;
+}
+.typing-dots > span:nth-child(2) { animation-delay: 0.15s; }
+.typing-dots > span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typing-dot {
+  0%, 60%, 100% { opacity: 0.35; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typing-dots > span { animation: none; opacity: 0.7; }
+}
