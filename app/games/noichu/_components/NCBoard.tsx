@@ -49,6 +49,7 @@ const KEYFRAMES = `
 @keyframes nb-burst { 0% { transform: scale(.2); opacity: 1 } 70% { opacity: .9 } 100% { transform: scale(2.6); opacity: 0 } }
 @keyframes nb-pop { 0% { transform: scale(.6); opacity: 0 } 60% { transform: scale(1.08); opacity: 1 } 100% { transform: scale(1) } }
 @keyframes nb-no { 0%,100% { transform: translateX(0) } 20%,60% { transform: translateX(-8px) } 40%,80% { transform: translateX(8px) } }
+@keyframes nb-no2 { 0%,100% { transform: translateX(0) } 20%,60% { transform: translateX(-8px) } 40%,80% { transform: translateX(8px) } }
 @media (prefers-reduced-motion: reduce) { .nb-motion { animation: none !important } }
 `;
 
@@ -93,7 +94,9 @@ export default function NCBoard({ cfg }: { cfg: PartyGameConfig }) {
   const now = useNow(live, 100);
   const [draft, setDraft] = useState<{ turnId: number; text: string } | null>(null);
   const [typing, setTyping] = useState<{ turnId: number; text: string } | null>(null);
-  const [bad, setBad] = useState<{ n: number; msg: string }>({ n: 0, msg: "" });
+  const [bad, setBad] = useState<{ turnId: number; n: number; msg: string }>({ turnId: -1, n: 0, msg: "" });
+  const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
   const lastSend = useRef(0);
   const pendingSend = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -140,6 +143,8 @@ export default function NCBoard({ cfg }: { cfg: PartyGameConfig }) {
   const heat = v.phase === "play" && now ? Math.min(1, (now + offset - v.roundStart) / 1000 / avgFuse) : v.phase === "boom" ? 1 : 0;
   const me = v.players.find((p) => p.userId === myUserId);
   const value = draft && draft.turnId === v.turnId ? draft.text : `${v.need} `;
+  // lỗi chỉ thuộc về lượt đã gõ sai, không mang sang lượt sau
+  const wrong = bad.turnId === v.turnId ? bad : null;
   const shownTyping = typing && typing.turnId === v.turnId ? typing.text : "";
 
   const sendTyping = (text: string) => {
@@ -153,11 +158,20 @@ export default function NCBoard({ cfg }: { cfg: PartyGameConfig }) {
   };
   const submit = async () => {
     partySound.unlock();
+    // mạng có độ trễ: đang chờ máy chủ trả lời thì không gửi lần hai (lần hai sẽ bị báo "Bom không ở trên tay bạn")
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(true);
+    if (pendingSend.current) clearTimeout(pendingSend.current);
+    const turnId = v.turnId;
     const r = await act<{ word: string }>("submit", { text: value }, { silent: true });
-    if (!r.ok) {
+    sendingRef.current = false;
+    setSending(false);
+    if (r.ok) partySound.play("correct");
+    else if (prev.current?.turnId === turnId) {
       partySound.play("wrong");
-      setBad((b) => ({ n: b.n + 1, msg: r.error ?? "Từ không hợp lệ" }));
-    } else partySound.play("correct");
+      setBad((b) => ({ turnId, n: b.n + 1, msg: r.error ?? "Từ không hợp lệ" }));
+    }
   };
 
   if (v.phase === "over") {
@@ -265,9 +279,9 @@ export default function NCBoard({ cfg }: { cfg: PartyGameConfig }) {
             <p className="py-2 text-center text-sm text-white/65">Bạn vào giữa ván — đang xem, chờ ván sau nhé.</p>
           ) : v.phase === "play" && v.isHolder ? (
             <form
-              key={`${v.turnId}-${bad.n}`}
+              key={v.turnId}
               className="nb-motion space-y-2"
-              style={bad.n ? { animation: "nb-no .35s" } : undefined}
+              style={wrong ? { animation: `${wrong.n % 2 ? "nb-no" : "nb-no2"} .35s` } : undefined}
               onSubmit={(e) => {
                 e.preventDefault();
                 void submit();
@@ -292,13 +306,13 @@ export default function NCBoard({ cfg }: { cfg: PartyGameConfig }) {
                   className="min-h-14 min-w-0 flex-1 rounded-2xl border-2 bg-black/30 px-4 text-2xl font-bold outline-none"
                   style={{ borderColor: theme.accent }}
                 />
-                <button type="submit" className="min-h-14 rounded-2xl px-5 text-lg font-extrabold transition hover:brightness-110 active:translate-y-px" style={{ background: theme.accent, color: theme.onAccent }}>
+                <button type="submit" disabled={sending} className="min-h-14 rounded-2xl px-5 text-lg font-extrabold transition hover:brightness-110 active:translate-y-px disabled:opacity-60" style={{ background: theme.accent, color: theme.onAccent }}>
                   Nối!
                 </button>
               </div>
-              {bad.n > 0 && (
+              {wrong && (
                 <p className="text-sm font-semibold text-[#ff8a8a]" role="alert">
-                  {bad.msg}
+                  {wrong.msg}
                 </p>
               )}
             </form>

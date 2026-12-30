@@ -25,11 +25,25 @@ export function usePartyState<V>() {
   useEffect(() => {
     const onState = (s: PartyStateMsg<V>) => apply(s);
     socket.on(`${prefix}:state`, onState);
-    const sync = () => void monoEmit<PartyStateMsg<V> | null>(`${prefix}:sync`).then((r) => r.ok && apply(r.data ?? null));
-    sync();
-    const onReconnect = () => setTimeout(sync, 800);
+    let stopped = false;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    // mạng chậm / vừa kết nối lại: chưa lấy được trạng thái thì thử lại, không để kẹt ở "Đang vào bàn…"
+    const sync = async (left = 5) => {
+      clearTimeout(retry);
+      const r = await monoEmit<PartyStateMsg<V> | null>(`${prefix}:sync`);
+      if (stopped) return;
+      if (r.ok && r.data) apply(r.data);
+      else if (left > 0) retry = setTimeout(() => void sync(left - 1), 1500);
+    };
+    void sync();
+    const onReconnect = () => {
+      clearTimeout(retry);
+      retry = setTimeout(() => void sync(), 800);
+    };
     socket.on("connect", onReconnect);
     return () => {
+      stopped = true;
+      clearTimeout(retry);
       socket.off(`${prefix}:state`, onState);
       socket.off("connect", onReconnect);
     };
