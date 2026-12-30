@@ -10,6 +10,7 @@ import {
   MessageSquarePlus,
   MessagesSquare,
 } from "lucide-react";
+import { displayEmail } from "@/lib/guest";
 import UserAvatar from "@/components/ui/UserAvatar";
 
 const NAV_ITEMS = [
@@ -107,7 +108,7 @@ export default function Header() {
                 {user?.name || "Khách"}
               </p>
               <p className="max-w-40 truncate text-xs text-fg-subtle">
-                {user?.email || ""}
+                {displayEmail(user?.email)}
               </p>
             </div>
           </Link>

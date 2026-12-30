@@ -12,6 +12,7 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
+import { displayEmail } from "@/lib/guest";
 import useDebounce from "@/hooks/useDebounce";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import { searchUsers, SearchUser } from "@/redux/features/userSlice";
@@ -279,7 +280,7 @@ export default function CreateGroupModal({
                       <div className="min-w-0">
                         <h3 className="truncate font-semibold">{item.name}</h3>
                         <p className="truncate text-xs text-fg-muted">
-                          {item.email}
+                          {displayEmail(item.email)}
                         </p>
                       </div>
                     </div>

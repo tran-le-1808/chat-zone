@@ -6,6 +6,7 @@ import type { Attachment, Message } from "@/types/chat";
 import UserAvatar from "@/components/ui/UserAvatar";
 import { Bot, Download, FileText, Users, X } from "lucide-react";
 import { AI_BOTS, type AIBot } from "@/lib/aiBots";
+import { displayEmail } from "@/lib/guest";
 import { mediaUrl } from "@/lib/mediaUrl";
 import SharedImages from "./SharedImages";
 
@@ -82,7 +83,7 @@ export default function RightSidebar({
             ? "Trợ lý AI · luôn sẵn sàng"
             : selectedConversation?.isGroup
               ? `Nhóm · ${selectedConversation.participants?.length ?? 0} thành viên`
-              : partner?.email ||
+              : displayEmail(partner?.email) ||
                 (partner && onlineUsers.includes(partner._id)
                   ? "Đang hoạt động"
                   : "Ngoại tuyến")}

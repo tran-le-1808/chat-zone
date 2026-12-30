@@ -1,8 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authUrlWithRedirect, readRedirectFromLocation } from "@/lib/redirect";
-import { register } from "@/redux/features/authSlice";
+import { register, type PendingRegistration } from "@/redux/features/authSlice";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import { toast } from "sonner";
 import { useForm } from "react-hook-form";
@@ -16,6 +17,7 @@ import {
   UserPlus,
   UserRound,
 } from "lucide-react";
+import VerifyEmailForm from "./VerifyEmailForm";
 import BrandPanel, { BrandLogo } from "@/components/ui/BrandPanel";
 import IconInput from "@/components/ui/IconInput";
 import { kit } from "@/components/ui/kit";
@@ -38,6 +40,7 @@ export default function RegisterPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { loading } = useAppSelector((state) => state.auth);
+  const [pending, setPending] = useState<PendingRegistration | null>(null);
 
   const {
     register: registerField,
@@ -53,9 +56,14 @@ export default function RegisterPage() {
     );
 
     if (register.fulfilled.match(result)) {
-      toast.success("Tạo tài khoản thành công! Mời bạn đăng nhập.");
-      // Giữ trang cần quay lại cho bước đăng nhập
-      router.push(authUrlWithRedirect("/login", readRedirectFromLocation()));
+      // Máy chủ bản cũ (chưa có bước xác minh) tạo tài khoản luôn, không trả mã phiên đăng ký
+      if (!result.payload.registrationId) {
+        toast.success("Tạo tài khoản thành công! Mời bạn đăng nhập.");
+        router.push(authUrlWithRedirect("/login", readRedirectFromLocation()));
+        return;
+      }
+      toast.success("Đã gửi mã xác minh tới email của bạn");
+      setPending(result.payload);
     }
 
     if (register.rejected.match(result)) {
@@ -78,11 +86,18 @@ export default function RegisterPage() {
           </span>
         </div>
 
+        {pending ? (
+          <VerifyEmailForm
+            pending={pending}
+            onBack={() => setPending(null)}
+          />
+        ) : (
+          <>
         <h2 className="text-2xl font-bold tracking-tight sm:text-[28px]">
           Tạo tài khoản mới
         </h2>
         <p className="mb-7 mt-1.5 text-[15px] text-fg-muted">
-          Miễn phí, chỉ mất chưa đến một phút.
+          Chúng tôi sẽ gửi mã 6 số tới email để xác minh.
         </p>
 
         <form
@@ -103,7 +118,7 @@ export default function RegisterPage() {
             icon={Mail}
             type="email"
             autoComplete="email"
-            placeholder="ban@email.com"
+            placeholder="ban@gmail.com"
             error={errors.email?.message}
             {...registerField("email")}
           />
@@ -138,7 +153,7 @@ export default function RegisterPage() {
             ) : (
               <UserPlus className="h-5 w-5" />
             )}
-            {loading ? "Đang tạo tài khoản…" : "Đăng ký"}
+            {loading ? "Đang gửi mã…" : "Tiếp tục"}
           </button>
 
           <p className="pt-2 text-center text-sm text-fg-muted">
@@ -156,6 +171,8 @@ export default function RegisterPage() {
             </button>
           </p>
         </form>
+          </>
+        )}
       </div>
     </div>
   );

@@ -44,6 +44,8 @@ export default function SettingsPage() {
   };
 
   const errorMsg = error || localError;
+  // Khách không có mật khẩu để đổi
+  const tabs = user?.isGuest ? TABS.filter((t) => t.id !== "password") : TABS;
 
   return (
     <div className="mx-auto w-full max-w-2xl px-3 py-5 sm:px-6 sm:py-10">
@@ -70,8 +72,10 @@ export default function SettingsPage() {
         </div>
 
         {/* Tab dạng phân đoạn */}
-        <div className="mb-6 grid grid-cols-2 gap-1 rounded-xl bg-surface-2 p-1">
-          {TABS.map(({ id, label, icon: Icon }) => (
+        <div
+          className={`mb-6 grid gap-1 rounded-xl bg-surface-2 p-1 ${tabs.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}
+        >
+          {tabs.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               type="button"

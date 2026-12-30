@@ -1,6 +1,7 @@
 "use client";
 
 import useDebounce from "@/hooks/useDebounce";
+import { displayEmail } from "@/lib/guest";
 import { socket } from "@/lib/socket";
 import {
   createConversation,
@@ -160,7 +161,7 @@ export default function NewChatModal({
                   <UserAvatar name={u.name} src={u.avatar} size={44} />
                   <div className="min-w-0">
                     <h3 className="truncate font-semibold">{u.name}</h3>
-                    <p className="truncate text-xs text-fg-muted">{u.email}</p>
+                    <p className="truncate text-xs text-fg-muted">{displayEmail(u.email)}</p>
                   </div>
                 </div>
                 <button

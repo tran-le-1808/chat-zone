@@ -6,6 +6,7 @@ import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import { editProfile } from "@/redux/features/userSlice";
 import { getProfile } from "@/redux/features/authSlice";
 import AvatarUpload from "@/components/common/AvatarUpload";
+import { displayEmail } from "@/lib/guest";
 import IconInput from "@/components/ui/IconInput";
 import { kit } from "@/components/ui/kit";
 
@@ -34,13 +35,18 @@ export default function ProfileTab() {
       />
 
       <IconInput
-        label="Email (không thể thay đổi)"
+        label={user?.isGuest ? "Loại tài khoản" : "Email (không thể thay đổi)"}
         icon={Mail}
-        type="email"
+        type={user?.isGuest ? "text" : "email"}
         name="email"
-        value={user?.email || ""}
+        value={displayEmail(user?.email)}
         disabled
         readOnly
+        hint={
+          user?.isGuest
+            ? "Tài khoản này gắn với trình duyệt hiện tại. Xoá dữ liệu trình duyệt là không vào lại được."
+            : undefined
+        }
       />
 
       <IconInput
